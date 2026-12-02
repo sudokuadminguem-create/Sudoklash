@@ -167,6 +167,16 @@ export function SettingsPanel({
             </section>
           ))}
           <section className="settings-group">
+            <h3>{t("settings.obs.title")}</h3>
+            <div className="setting-row">
+              <span>
+                <b>{t("settings.obs.source")}</b>
+                <small>{t("settings.obs.help")}</small>
+                <small><a href="https://obsproject.com/kb/window-capture-sources" target="_blank" rel="noopener noreferrer">{t("settings.obs.guide")}</a></small>
+              </span>
+            </div>
+          </section>
+          <section className="settings-group">
             <h3>{t("settings.group.mobile")}</h3>
             <div className="setting-row one-handed" role="radiogroup" aria-labelledby="one-handed">
               <span>
