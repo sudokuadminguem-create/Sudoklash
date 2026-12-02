@@ -26,6 +26,7 @@ import "./mobile.css";
 import "./i18n.css";
 import "./pwa.css";
 import { WalletBalances } from "./_components/wallet-balances";
+import { FullscreenButton } from "./_components/fullscreen-button";
 import { AccountButton } from "./_components/account-button";
 import { AchievementBoard } from "./_components/achievement-board";
 import { ChallengeAnnouncer } from "./_components/challenge-announcer";
@@ -356,6 +357,7 @@ function HomeContent() {
                 <h1>{title}</h1>
               </div>
               <div className="header-actions">
+                <FullscreenButton />
                 {account.user && !account.loading && (
                   <WalletBalances
                     coins={cosmetics.state?.coins}
