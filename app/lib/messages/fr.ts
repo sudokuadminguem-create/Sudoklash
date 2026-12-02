@@ -113,6 +113,8 @@ export const fr = {
   "settings.copy": "Ces réglages sont enregistrés sur cet appareil.",
   "settings.reset": "Rétablir les réglages par défaut",
   "settings.group.grid": "Grille",
+  "settings.streamerMode": "Mode streamer",
+  "settings.streamerMode.help": "Affiche les chiffres au-dessus de la grille et les lettres à gauche pour annoncer une case, par exemple B7.",
   "settings.group.display": "Affichage",
   "settings.highContrast": "Contraste élevé",
   "settings.highContrast.help":

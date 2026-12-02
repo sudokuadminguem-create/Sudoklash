@@ -112,6 +112,8 @@ export const en: Record<MessageKey, string> = {
   "settings.copy": "These settings are saved on this device.",
   "settings.reset": "Restore default settings",
   "settings.group.grid": "Grid",
+  "settings.streamerMode": "Streamer mode",
+  "settings.streamerMode.help": "Shows column numbers above the grid and row letters on the left so you can call out cells like B7.",
   "settings.group.display": "Display",
   "settings.highContrast": "High contrast",
   "settings.highContrast.help":

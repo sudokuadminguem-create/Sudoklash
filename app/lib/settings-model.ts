@@ -24,6 +24,7 @@ export type Settings = {
   /** A short tick under the finger on every keypad press. */
   hapticKeys: boolean;
   largeDigits: boolean;
+  streamerMode: boolean;
   /** Dock the keypad at the bottom of the screen, under the thumb of this hand. */
   oneHanded: OneHanded;
   /** Black and white, thick borders: for low vision and bright light. */
@@ -43,6 +44,7 @@ export const defaultSettings: Settings = {
   vibrate: false,
   hapticKeys: false,
   largeDigits: false,
+  streamerMode: false,
   oneHanded: "off",
   highContrast: false,
   colorblind: false,

@@ -21,7 +21,7 @@ const groups: { title: MessageKey; items: Switch[] }[] = [
     title: "settings.group.grid",
     items: ["highlightUnits", "highlightSame", "autoRemoveNotes", "largeDigits"],
   },
-  { title: "settings.group.display", items: ["highContrast", "colorblind"] },
+  { title: "settings.group.display", items: ["highContrast", "colorblind", "streamerMode"] },
   {
     title: "settings.group.game",
     items: ["showTimer", "confirmNewGrid", "vibrate", "hapticKeys"],

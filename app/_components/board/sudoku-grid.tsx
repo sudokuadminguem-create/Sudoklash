@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { digitsFor, type Notes } from "@/app/lib/board-logic";
+import { useSettings } from "@/app/lib/settings";
 import { useI18n } from "@/app/lib/i18n";
 import { levelName } from "@/app/lib/i18n-core";
 import { CLASSIC, diagonalCells, type Geometry } from "@/lib/variants";
@@ -116,6 +117,7 @@ function CellNotes({ notes, digits }: Readonly<{ notes: number[] | undefined; di
 export function SudokuGrid(props: Readonly<SudokuGridProps>) {
   const { cells, puzzle, notes, selected, selectedValue } = props;
   const { t } = useI18n();
+  const { settings } = useSettings();
   const geometry = props.geometry ?? CLASSIC;
   const { size, boxRows } = geometry;
   const cages = useMemo(() => cageLayout(geometry), [geometry]);
@@ -133,7 +135,7 @@ export function SudokuGrid(props: Readonly<SudokuGridProps>) {
     // Only a keyboard move should steal the focus, not every change of selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focusToken]);
-  return (
+  const grid = (
     <div
       className="sudoku"
       ref={gridRef}
@@ -170,7 +172,9 @@ export function SudokuGrid(props: Readonly<SudokuGridProps>) {
                 aria-selected={selected === i}
                 aria-readonly={!!puzzle[i] || locked}
                 aria-invalid={wrong || undefined}
-                aria-label={cellLabel(t, {
+                aria-label={
+                  (settings.streamerMode ? `${String.fromCharCode(65 + row)}${col + 1}. ` : "") +
+                  cellLabel(t, {
                   row,
                   col,
                   i,
@@ -202,6 +206,19 @@ export function SudokuGrid(props: Readonly<SudokuGridProps>) {
           })}
         </div>
       ))}
+    </div>
+  );
+
+  if (!settings.streamerMode) return grid;
+  return (
+    <div className="streamer-grid">
+      <div className="streamer-grid-columns" aria-hidden="true">
+        {noteDigits.map((digit) => <span key={digit}>{digit}</span>)}
+      </div>
+      <div className="streamer-grid-rows" aria-hidden="true">
+        {noteDigits.map((digit) => <span key={digit}>{String.fromCharCode(64 + digit)}</span>)}
+      </div>
+      {grid}
     </div>
   );
 }

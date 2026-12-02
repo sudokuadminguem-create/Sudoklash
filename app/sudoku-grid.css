@@ -3795,3 +3795,47 @@ button {
   width: 16px;
   height: 16px;
 }
+
+/* The guides share the grid's dimensions without taking space inside the cells. */
+.streamer-grid {
+  --streamer-guide: clamp(20px, 4vw, 28px);
+  position: relative;
+  inline-size: min(100%, calc(570px + var(--streamer-guide)));
+  margin: 12px auto;
+  padding-block-start: var(--streamer-guide);
+  padding-inline-start: var(--streamer-guide);
+}
+
+.streamer-grid .sudoku {
+  inline-size: 100%;
+  margin: 0;
+}
+
+.streamer-grid-columns,
+.streamer-grid-rows {
+  position: absolute;
+  display: flex;
+  color: var(--text);
+  font-size: clamp(.875rem, 2vw, 1rem);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.streamer-grid-columns {
+  inset: 0 3px auto calc(var(--streamer-guide) + 3px);
+  block-size: var(--streamer-guide);
+}
+
+.streamer-grid-rows {
+  inset: calc(var(--streamer-guide) + 3px) auto 3px 0;
+  inline-size: var(--streamer-guide);
+  flex-direction: column;
+}
+
+.streamer-grid-columns > span,
+.streamer-grid-rows > span {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+}
