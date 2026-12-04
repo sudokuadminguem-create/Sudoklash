@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { isInviteCode } from "@/lib/invitations";
 import { getSiteUser } from "@/app/supabase-auth";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getSiteUser(request);
   if (!user) return Response.json({ error: "authentication_required" }, { status: 401 });
+  const limited = await rateLimit(request, "profileUpdate", user.userId);
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as { username?: unknown } | null;
   const username = typeof body?.username === "string" ? body.username.trim() : "";
   if (!/^\w{3,20}$/.test(username))

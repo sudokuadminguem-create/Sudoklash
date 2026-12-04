@@ -2,6 +2,7 @@ import { getSiteUser } from "@/app/supabase-auth";
 import { premiumPacks, supportPacks } from "@/lib/premium";
 import { paymentsEnabled, paymentConfig, creditSession } from "@/lib/premium-payments";
 import { requestOrigin } from "@/lib/site-origin";
+import { rateLimit } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -58,6 +59,8 @@ export async function POST(request: Request) {
   const user = await getSiteUser(request);
   if (!user) return json({ error: "authentication_required" }, 401);
   if (!paymentsEnabled()) return json({ error: "payments_not_configured" }, 503);
+  const limited = await rateLimit(request, "checkout", user.userId);
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as {
     packId?: string;
     publishSupport?: boolean;

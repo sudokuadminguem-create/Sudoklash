@@ -6,6 +6,7 @@ import "./a11y.css";
 import "./themes.css";
 import "./menu-contrast.css";
 import { displayScript } from "./lib/settings-model";
+import { ErrorReporter } from "./_components/error-reporter";
 // Absolute URLs (canonical, hreflang, Open Graph) are built on the domain the visitor used.
 export async function generateMetadata(): Promise<Metadata> {
   return { ...metadata, metadataBase: new URL(siteOrigin(await headers())) };
@@ -61,7 +62,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: displayScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <ErrorReporter />
+      </body>
     </html>
   );
 }

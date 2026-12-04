@@ -3,6 +3,7 @@ import { getSiteUser } from "@/app/supabase-auth";
 import { friendPairKey } from "@/lib/friend-pair";
 import { rankFor } from "@/lib/ranked-rules";
 import { rankedPosition } from "@/lib/ranked-position";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -163,6 +164,10 @@ export async function POST(request: Request) {
   } | null;
   if (!body || !["send", "accept", "decline"].includes(body.action ?? ""))
     return Response.json({ error: "invalid_action" }, { status: 400 });
+  if (body.action === "send") {
+    const limited = await rateLimit(request, "friendRequest", user.userId);
+    if (limited) return limited;
+  }
   try {
     if (body.action === "send") return await sendRequest(db, user.userId, body.username);
     return await answerRequest(db, user.userId, body.id, body.action === "accept");

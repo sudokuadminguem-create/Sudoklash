@@ -13,6 +13,7 @@ import {
 import { pickPuzzle } from "@/lib/puzzle-picker";
 import { forfeitingPlayer } from "@/lib/ranked-rules";
 import { MIN_COMPLETE_SECONDS } from "@/lib/solo-rules";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -448,6 +449,10 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Body | null;
   if (!body || typeof body !== "object") return json({ error: "invalid_request" }, 400);
   const me = user.userId;
+  if (body.action === "challenge") {
+    const limited = await rateLimit(request, "duelCreate", me);
+    if (limited) return limited;
+  }
 
   try {
     if (body.action === "challenge") return await challenge(db, me, body);

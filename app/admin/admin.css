@@ -320,3 +320,80 @@
     grid-template-columns: 1fr;
   }
 }
+.admin-errors-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.admin-errors-bar p {
+  flex: 1 1 420px;
+  margin: 0;
+  color: var(--muted);
+}
+.admin-errors button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.admin-errors button svg {
+  width: 16px;
+  height: 16px;
+}
+.admin-error {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+.admin-error summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  cursor: pointer;
+}
+.admin-error summary b {
+  overflow-wrap: anywhere;
+}
+.admin-error summary small {
+  color: var(--muted);
+}
+.admin-error-source {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-radius: 6px;
+  padding: 1px 6px;
+  background: #8c52ff33;
+}
+.admin-error-source.server {
+  background: #ff5c5c33;
+}
+.admin-error dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  font-size: 0.9rem;
+}
+.admin-error dt {
+  color: var(--muted);
+}
+.admin-error dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-error pre {
+  overflow: auto;
+  max-height: 260px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #050810;
+  font-size: 0.8rem;
+}

@@ -4,6 +4,7 @@ import { isSoloDifficulty } from "@/lib/difficulties";
 import { isVariantId, variantInfo } from "@/lib/variants";
 import { pickPuzzle } from "@/lib/puzzle-picker";
 import { pickVariantGame } from "@/lib/variant-picker";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 type Room = {
@@ -227,6 +228,10 @@ export async function POST(request: Request) {
   if (!db) return fail("Salons indisponibles.", 503);
   const b = (await request.json().catch(() => null)) as Body | null;
   if (!b) return fail("Demande invalide.");
+  if (b.action === "create" || b.action === "join") {
+    const limited = await rateLimit(request, "roomCreate", user.userId);
+    if (limited) return limited;
+  }
   if (b.action === "create") return createRoom(db, user.userId, b);
   if (b.action === "join") return joinRoom(db, user.userId, b.code);
   if (typeof b.id !== "string") return fail("Salon invalide.");

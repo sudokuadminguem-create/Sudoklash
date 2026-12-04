@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { getSiteUser } from "@/app/supabase-auth";
 import { colorTier, type InvitationState } from "@/lib/invitations";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
@@ -71,6 +72,8 @@ export async function POST(request: Request) {
   if (!user) return json({ error: "authentication_required" }, 401);
   const db = env.DB;
   if (!db) return json({ error: "unavailable" }, 503);
+  const limited = await rateLimit(request, "profileUpdate", user.userId);
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as { color?: unknown } | null;
   const color = body?.color;
   const tier = colorTier(color);
