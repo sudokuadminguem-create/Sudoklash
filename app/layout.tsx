@@ -35,7 +35,7 @@ const metadata: Metadata = {
     type: "website",
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "Sudoklash — Sudoku gratuit en ligne",
     description: "Jouez au Sudoku en ligne et relevez les défis quotidiens et hebdomadaires.",
   },

@@ -326,3 +326,21 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+.error-page img {
+  margin: 0 auto 8px;
+  border-radius: 14px;
+}
+.error-page .error-code {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--cyan);
+}
+button.site-button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+button.site-button.secondary {
+  border: 1px solid var(--line);
+}
