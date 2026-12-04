@@ -175,16 +175,17 @@ export function SudokuGrid(props: Readonly<SudokuGridProps>) {
                 aria-label={
                   (settings.streamerMode ? `${String.fromCharCode(65 + row)}${col + 1}. ` : "") +
                   cellLabel(t, {
-                  row,
-                  col,
-                  i,
-                  v,
-                  wrong,
-                  locked,
-                  props,
-                  diagonal: diagonals.has(i),
-                  cage,
-                })}
+                    row,
+                    col,
+                    i,
+                    v,
+                    wrong,
+                    locked,
+                    props,
+                    diagonal: diagonals.has(i),
+                    cage,
+                  })
+                }
                 disabled={props.lost}
                 onClick={() => props.onSelect(i)}
                 className={cellClass({
@@ -213,10 +214,14 @@ export function SudokuGrid(props: Readonly<SudokuGridProps>) {
   return (
     <div className="streamer-grid">
       <div className="streamer-grid-columns" aria-hidden="true">
-        {noteDigits.map((digit) => <span key={digit}>{digit}</span>)}
+        {noteDigits.map((digit) => (
+          <span key={digit}>{digit}</span>
+        ))}
       </div>
       <div className="streamer-grid-rows" aria-hidden="true">
-        {noteDigits.map((digit) => <span key={digit}>{String.fromCharCode(64 + digit)}</span>)}
+        {noteDigits.map((digit) => (
+          <span key={digit}>{String.fromCharCode(64 + digit)}</span>
+        ))}
       </div>
       {grid}
     </div>

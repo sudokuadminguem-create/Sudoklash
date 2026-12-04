@@ -114,10 +114,12 @@ export const en: Record<MessageKey, string> = {
   "settings.group.grid": "Grid",
   "settings.obs.title": "Streaming with OBS",
   "settings.obs.source": "Window Capture (Windows)",
-  "settings.obs.help": "Open Sudoklash from the Start menu. In OBS, add a Window Capture source and select the Sudoklash window. It may be listed under chrome.exe or msedge.exe.",
+  "settings.obs.help":
+    "Open Sudoklash from the Start menu. In OBS, add a Window Capture source and select the Sudoklash window. It may be listed under chrome.exe or msedge.exe.",
   "settings.obs.guide": "Official OBS guide",
   "settings.streamerMode": "Streamer mode",
-  "settings.streamerMode.help": "Shows column numbers above the grid and row letters on the left so you can call out cells like B7.",
+  "settings.streamerMode.help":
+    "Shows column numbers above the grid and row letters on the left so you can call out cells like B7.",
   "settings.group.display": "Display",
   "settings.highContrast": "High contrast",
   "settings.highContrast.help":

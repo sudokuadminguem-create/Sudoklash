@@ -139,8 +139,9 @@ it("verifies the raw webhook signature and rejects altered or old payloads", asy
   expect(db.prepare("SELECT COUNT(*) AS n FROM premium_credits").get()).toEqual({ n: 1 });
 });
 
-it("blocks premium purchases with insufficient gems without spending coins",async()=>{
- const r=await callRoute(purchase,{action:"buy_frame",id:"shop-tidal",currency:"gems"});
- expect(r.status).toBe(409);expect(r.body.error).toBe("not_enough_gems");
- expect((await callRoute(cosmetics)).body.coins).toBe(300);
+it("blocks premium purchases with insufficient gems without spending coins", async () => {
+  const r = await callRoute(purchase, { action: "buy_frame", id: "shop-tidal", currency: "gems" });
+  expect(r.status).toBe(409);
+  expect(r.body.error).toBe("not_enough_gems");
+  expect((await callRoute(cosmetics)).body.coins).toBe(300);
 });

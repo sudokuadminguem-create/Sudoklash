@@ -115,10 +115,12 @@ export const fr = {
   "settings.group.grid": "Grille",
   "settings.obs.title": "Diffusion sur OBS",
   "settings.obs.source": "Capture de fenêtre (Windows)",
-  "settings.obs.help": "Lance Sudoklash depuis le menu Démarrer. Dans OBS, ajoute une source Capture de fenêtre et sélectionne la fenêtre Sudoklash. Elle peut être listée sous chrome.exe ou msedge.exe.",
+  "settings.obs.help":
+    "Lance Sudoklash depuis le menu Démarrer. Dans OBS, ajoute une source Capture de fenêtre et sélectionne la fenêtre Sudoklash. Elle peut être listée sous chrome.exe ou msedge.exe.",
   "settings.obs.guide": "Guide officiel OBS",
   "settings.streamerMode": "Mode streamer",
-  "settings.streamerMode.help": "Affiche les chiffres au-dessus de la grille et les lettres à gauche pour annoncer une case, par exemple B7.",
+  "settings.streamerMode.help":
+    "Affiche les chiffres au-dessus de la grille et les lettres à gauche pour annoncer une case, par exemple B7.",
   "settings.group.display": "Affichage",
   "settings.highContrast": "Contraste élevé",
   "settings.highContrast.help":

@@ -75,7 +75,8 @@ describe("sudoku board", () => {
   it("removes each red error highlight after four seconds while keeping the cells empty", async () => {
     await render(localJudge(puzzle, solution));
     vi.useFakeTimers();
-    const first = empties[0], second = empties[1];
+    const first = empties[0],
+      second = empties[1];
     await play(first, (solution[first] % 9) + 1);
     act(() => vi.advanceTimersByTime(2000));
     await play(second, (solution[second] % 9) + 1);
@@ -285,8 +286,8 @@ describe("sudoku board", () => {
     const onNewGame = vi.fn();
     await render(localJudge(puzzle, solution), { onNewGame });
     const newGrid = () =>
-      [...container.querySelectorAll<HTMLButtonElement>(".game-actions button")].find(
-        (b) => b.classList.contains("abandon-grid"),
+      [...container.querySelectorAll<HTMLButtonElement>(".game-actions button")].find((b) =>
+        b.classList.contains("abandon-grid"),
       )!;
     expect(newGrid().getAttribute("aria-label")).toContain("Abandonner cette grille");
     expect(newGrid().querySelector("svg")).not.toBeNull();

@@ -12,15 +12,21 @@ export async function GET(request: Request) {
   if (!user || !env.DB) return Response.json({ error: "unavailable" }, { status: 503 });
   try {
     const rating = await env.DB.prepare("SELECT points FROM ranked_ratings WHERE user_id=?")
-      .bind(user.userId).first<{ points: number }>();
+      .bind(user.userId)
+      .first<{ points: number }>();
     const { progress, ids } = await playerAchievements(env.DB, user.userId, rating?.points ?? 0);
-    return Response.json({
-      achievements: achievementFrames.filter(a => a.rarity === "majestic").map(a => ({
-        ...a,
-        progress: progress[a.metric],
-        unlocked: ids.has(a.id),
-      })),
-    }, { headers: { "Cache-Control": "private, no-store" } });
+    return Response.json(
+      {
+        achievements: achievementFrames
+          .filter((a) => a.rarity === "majestic")
+          .map((a) => ({
+            ...a,
+            progress: progress[a.metric],
+            unlocked: ids.has(a.id),
+          })),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch {
     return Response.json({ error: "unavailable" }, { status: 503 });
   }

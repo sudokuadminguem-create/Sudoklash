@@ -172,7 +172,15 @@ export function SettingsPanel({
               <span>
                 <b>{t("settings.obs.source")}</b>
                 <small>{t("settings.obs.help")}</small>
-                <small><a href="https://obsproject.com/kb/window-capture-sources" target="_blank" rel="noopener noreferrer">{t("settings.obs.guide")}</a></small>
+                <small>
+                  <a
+                    href="https://obsproject.com/kb/window-capture-sources"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("settings.obs.guide")}
+                  </a>
+                </small>
               </span>
             </div>
           </section>
