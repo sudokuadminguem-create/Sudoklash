@@ -299,4 +299,11 @@ export const en: Record<MessageKey, string> = {
   "hint.hiddenSingleTitle": "A single place",
   "hint.hiddenSingleText":
     "{lead} {unit}: one of the missing digits can only go in one place, {cell}.",
+
+  // Purchases
+  "purchase.waiver":
+    "I ask for the Sudogems to be delivered immediately and waive my right of withdrawal. I accept the",
+  "purchase.terms": "terms of sale",
+  "purchase.waiverRequired": "Tick the box above to buy.",
+  "purchase.donationTerms": "Donations are not refundable. Learn more in the",
 };

@@ -8,9 +8,9 @@ describe("siteOrigin", () => {
     expect(siteOrigin(h({ host: "sudoklash.fr" }))).toBe("https://sudoklash.fr");
   });
   it("prefers the host forwarded by a reverse proxy", () => {
-    expect(
-      siteOrigin(h({ host: "app:3000", "x-forwarded-host": "www.sudoklash.fr, proxy" })),
-    ).toBe("https://www.sudoklash.fr");
+    expect(siteOrigin(h({ host: "app:3000", "x-forwarded-host": "www.sudoklash.fr, proxy" }))).toBe(
+      "https://www.sudoklash.fr",
+    );
   });
   it("keeps http on a local address unless the proxy says https", () => {
     expect(siteOrigin(h({ host: "localhost:5173" }))).toBe("http://localhost:5173");

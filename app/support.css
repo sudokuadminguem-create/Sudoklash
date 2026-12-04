@@ -74,3 +74,19 @@
     grid-template-columns: 1fr;
   }
 }
+.purchase-waiver {
+  align-items: flex-start;
+  margin: 12px 0;
+  max-width: 62ch;
+}
+.purchase-waiver input {
+  margin-top: 4px;
+}
+.purchase-waiver a,
+.purchase-note a {
+  color: var(--cyan);
+}
+.purchase-note {
+  font-size: 0.88rem;
+  color: var(--muted);
+}

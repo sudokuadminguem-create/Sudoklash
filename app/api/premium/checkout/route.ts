@@ -20,6 +20,9 @@ async function openCheckout(base: string, userId: string, pack: Pack, support: b
     client_reference_id: userId,
     "metadata[user_id]": userId,
     "metadata[pack_id]": pack.id,
+    // Kept with the payment as proof of the buyer's choices.
+    "metadata[terms_accepted_at]": new Date().toISOString(),
+    ...(support ? {} : { "metadata[withdrawal_waived]": "true" }),
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "eur",
     "line_items[0][price_data][unit_amount]": String(pack.cents),
@@ -58,6 +61,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     packId?: string;
     publishSupport?: boolean;
+    waiveWithdrawal?: boolean;
     action?: string;
     sessionId?: string;
   } | null;
@@ -68,6 +72,8 @@ export async function POST(request: Request) {
     if (support && body?.publishSupport !== true) return json({ error: "consent_required" }, 400);
     const pack = support ?? premiumPacks.find((p) => p.id === body?.packId);
     if (!pack) return json({ error: "invalid_pack" }, 400);
+    // Gems are delivered at once: the buyer must have waived the right of withdrawal.
+    if (!support && body?.waiveWithdrawal !== true) return json({ error: "waiver_required" }, 400);
     return json({
       url: await openCheckout(requestOrigin(request), user.userId, pack, Boolean(support)),
     });

@@ -306,6 +306,13 @@ export const fr = {
   "hint.hiddenSingleTitle": "Un seul emplacement",
   "hint.hiddenSingleText":
     "{lead} {unit} : l’un des chiffres qui y manquent ne peut aller qu’à un seul endroit, {cell}.",
+
+  // Purchases
+  "purchase.waiver":
+    "Je demande la fourniture immédiate des Sudogemmes et je renonce à mon droit de rétractation. J’accepte les",
+  "purchase.terms": "conditions générales de vente",
+  "purchase.waiverRequired": "Coche la case ci-dessus pour acheter.",
+  "purchase.donationTerms": "Un don n’est pas remboursable. En savoir plus dans les",
 } as const;
 
 export type MessageKey = keyof typeof fr;

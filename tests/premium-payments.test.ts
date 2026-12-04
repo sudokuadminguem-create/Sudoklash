@@ -61,11 +61,34 @@ it("uses each canonical euro amount instead of amounts from the browser", async 
   });
   vi.stubGlobal("fetch", fetcher);
   for (const p of premiumPacks) {
-    await callRoute(checkout, { packId: p.id, amount: 1, gems: 999999 });
+    await callRoute(checkout, { packId: p.id, amount: 1, gems: 999999, waiveWithdrawal: true });
     const form = new URLSearchParams(String(fetcher.mock.calls.at(-1)![1].body));
     expect(form.get("line_items[0][price_data][unit_amount]")).toBe(String(p.cents));
+    expect(form.get("metadata[withdrawal_waived]")).toBe("true");
   }
   expect((await callRoute(checkout, { packId: "fake" })).status).toBe(400);
+});
+it("refuses to sell gems until the buyer waives the right of withdrawal", async () => {
+  const fetcher = vi.fn(async () => Response.json({ url: "https://checkout.stripe.com/c/pay" }));
+  vi.stubGlobal("fetch", fetcher);
+  const refused = await callRoute(checkout, { packId: "pocket" });
+  expect(refused.status).toBe(400);
+  expect(refused.body).toEqual({ error: "waiver_required" });
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("sends Stripe back to the domain the buyer is on", async () => {
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) =>
+    Response.json({ url: "https://checkout.stripe.com/c/pay" }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  const request = new Request("http://internal:3000/api/premium/checkout", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-host": "sudoklash.example" },
+    body: JSON.stringify({ packId: "pocket", waiveWithdrawal: true }),
+  });
+  expect((await checkout(request)).status).toBe(200);
+  const form = new URLSearchParams(String(fetcher.mock.calls[0][1].body));
+  expect(form.get("success_url")).toMatch(/^https:\/\/sudoklash\.example\/\?premium_session=/);
 });
 it("credits a paid session once and isolates the two wallets", async () => {
   vi.stubGlobal(

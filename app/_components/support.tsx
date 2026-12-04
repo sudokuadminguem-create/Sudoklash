@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Crown, Heart, Medal } from "lucide-react";
 import { authHeaders } from "@/app/lib/auth-headers";
 import { euroPrice, supportPacks } from "@/lib/premium";
+import { useI18n } from "@/app/lib/i18n";
+import { pagePath } from "@/app/lib/site-pages";
 import "../support.css";
 
 export function SupportPodium() {
@@ -45,6 +47,7 @@ export function SupportShop({
     [consent, setConsent] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const { t, locale } = useI18n();
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/premium/checkout", { signal: controller.signal })
@@ -140,6 +143,13 @@ export function SupportShop({
               />{" "}
               J’accepte que mon pseudo s’affiche si je suis dans le top 3.
             </label>
+            <p className="purchase-note">
+              {t("purchase.donationTerms")}{" "}
+              <a href={pagePath("sales", locale)} target="_blank" rel="noopener">
+                {t("purchase.terms")}
+              </a>
+              .
+            </p>
             <div className="support-options">
               {supportPacks.map((p) => (
                 <button
