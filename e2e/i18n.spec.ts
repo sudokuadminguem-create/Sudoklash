@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const open = async (page: Page) => {
+const open = async (page: Page, path = "/") => {
   const me = page.waitForResponse((r) => r.url().endsWith("/api/me"));
-  await page.goto("/");
+  await page.goto(path);
   await me;
 };
 /** Clicks an entry of the main menu, opening the menu first on a phone. */
@@ -20,8 +20,14 @@ const openSettings = async (page: Page) => {
 test.describe("English browser", () => {
   test.use({ locale: "en-US" });
 
-  test("gets the interface in English, and can go back to French for good", async ({ page }) => {
+  test("is offered the English version, and can go back to French for good", async ({ page }) => {
+    // The French address stays French for search engines; the English version is suggested.
     await open(page);
+    await expect(page.locator("h1")).toHaveText("Centre de jeu");
+    const me = page.waitForResponse((r) => r.url().endsWith("/api/me"));
+    await page.getByRole("link", { name: "Switch to English" }).click();
+    await me;
+    await expect(page).toHaveURL(/\/en$/);
     await expect(page.locator("h1")).toHaveText("Game center");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator(".mode-tabs")).toContainText("Friend duel");
@@ -30,17 +36,19 @@ test.describe("English browser", () => {
     await page.getByRole("radio", { name: "Français" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page.locator(".settings-panel h2")).toHaveText("Paramètres de jeu");
+    await expect(page).toHaveURL(/\/$/);
 
-    const me = page.waitForResponse((r) => r.url().endsWith("/api/me"));
+    const again = page.waitForResponse((r) => r.url().endsWith("/api/me"));
     await page.reload();
-    await me;
+    await again;
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator(".language-hint")).toHaveCount(0);
     await goTo(page, "first");
     await expect(page.locator("h1")).toHaveText("Centre de jeu");
   });
 
   test("plays a game with English labels", async ({ page }) => {
-    await open(page);
+    await open(page, "/en");
     await page
       .locator(".difficulty-grid button")
       .filter({ has: page.locator("b", { hasText: /^Beginner$/ }) })
