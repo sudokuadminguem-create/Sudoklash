@@ -400,7 +400,9 @@ function FaqPage({ locale }: Readonly<{ locale: Locale }>) {
       </p>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, String.raw`\u003c`),
+        }}
       />
     </>
   );

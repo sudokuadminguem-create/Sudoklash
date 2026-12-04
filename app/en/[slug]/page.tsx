@@ -3,7 +3,7 @@ import { pageMetadata, SitePageView } from "@/app/_site/render";
 // Rendered on each request: some pages show the grid of the day. Unknown slugs get a 404.
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
 export async function generateMetadata({ params }: Props) {
   return pageMetadata((await params).slug, "en");

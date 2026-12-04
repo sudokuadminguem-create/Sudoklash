@@ -29,7 +29,8 @@ export default function ErrorLog() {
   }, [load]);
   const clear = async (fingerprint?: string) => {
     if (!fingerprint && !window.confirm("Effacer toutes les erreurs enregistrées ?")) return;
-    await fetch(`/api/admin/errors${fingerprint ? `?fingerprint=${fingerprint}` : ""}`, {
+    const query = fingerprint ? `?fingerprint=${fingerprint}` : "";
+    await fetch(`/api/admin/errors${query}`, {
       method: "DELETE",
       headers: await authHeaders(),
     }).catch(() => {});

@@ -6,7 +6,7 @@ const seen = new Set<string>();
 
 /** Errors that say nothing about Sudoklash: extensions, cross-origin scripts, browser quirks. */
 const NOISE = [
-  /^Script error\.?$/,
+  /^Script error\.?$/m,
   /ResizeObserver loop/,
   /chrome-extension:|moz-extension:|safari-extension:/,
   /Load failed|Failed to fetch|NetworkError/,

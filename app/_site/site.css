@@ -57,7 +57,7 @@
   padding: 9px 18px;
   border-radius: 10px;
   background: linear-gradient(135deg, var(--blue), var(--violet));
-  color: #fff !important;
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
@@ -84,7 +84,8 @@
   margin: 24px 0 6px;
   font-size: 1.1rem;
 }
-.site-main a:not(.site-button) {
+/* :where keeps this rule weak, so buttons and cards keep their own colours. */
+.site-main a:where(:not(.site-button)) {
   color: var(--cyan);
 }
 .site-main li + li {
@@ -140,8 +141,8 @@
   padding: 0;
   list-style: none;
 }
-.site-cards li {
-  margin: 0 !important;
+.site-cards li + li {
+  margin-top: 0;
 }
 .site-cards a {
   display: block;
@@ -151,7 +152,7 @@
   border-radius: 12px;
   background: var(--panel);
   text-decoration: none;
-  color: var(--text) !important;
+  color: var(--text);
 }
 .site-cards a small {
   display: block;
@@ -283,15 +284,15 @@
 }
 
 @media print {
-  .site-header,
-  .site-footer,
-  .site-actions,
-  .skip-link {
-    display: none !important;
+  .site .site-header,
+  .site .site-footer,
+  .site .site-actions,
+  .site .skip-link {
+    display: none;
   }
-  body {
-    background: #fff !important;
-    color: #000 !important;
+  html body {
+    background: #fff;
+    color: #000;
   }
   .site-main {
     padding: 0;

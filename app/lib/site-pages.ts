@@ -279,5 +279,7 @@ export function languageAlternates(paths: { fr: string; en: string }, locale: Lo
 }
 
 /** Deep link into the game: opens a mode or a solo difficulty straight away. */
-export const playPath = (locale: Locale, play?: string) =>
-  `${homePath(locale)}${play ? `?jouer=${encodeURIComponent(play)}` : ""}`;
+export function playPath(locale: Locale, play?: string) {
+  const query = play ? `?jouer=${encodeURIComponent(play)}` : "";
+  return `${homePath(locale)}${query}`;
+}

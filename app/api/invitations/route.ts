@@ -67,6 +67,35 @@ export async function GET(request: Request) {
   return status ? json(status) : json({ error: "profile_required" }, 409);
 }
 
+/** Gives the player the colour of an invitation tier they reached; a response if refused. */
+async function chooseColor(db: D1Database, id: string, tier: number, color: string) {
+  const status = await statusFor(db, id);
+  if (!status) return json({ error: "profile_required" }, 409);
+  const picked = status.rewards.find((reward) => reward.tier === tier);
+  if (picked && picked.color !== color) return json({ error: "already_chosen" }, 409);
+  if (!picked && status.count < tier) return json({ error: "tier_locked" }, 403);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO invitation_rewards (user_id,tier,color)
+        SELECT user_id,?,? FROM player_profiles WHERE user_id=?`,
+      )
+      .bind(tier, color, id),
+    db
+      .prepare(
+        `UPDATE player_profiles SET username_color=? WHERE user_id=?
+        AND EXISTS (SELECT 1 FROM invitation_rewards WHERE user_id=? AND tier=? AND color=?)`,
+      )
+      .bind(color, id, id, tier, color),
+  ]);
+  return null;
+}
+
+async function clearColor(db: D1Database, id: string) {
+  await db.prepare("UPDATE player_profiles SET username_color=NULL WHERE user_id=?").bind(id).run();
+  return null;
+}
+
 export async function POST(request: Request) {
   const user = await getSiteUser(request);
   if (!user) return json({ error: "authentication_required" }, 401);
@@ -80,32 +109,10 @@ export async function POST(request: Request) {
   const id = user.userId;
   if (color !== null && (!tier || typeof color !== "string"))
     return json({ error: "invalid_color" }, 400);
-  if (tier) {
-    const status = await statusFor(db, id);
-    if (!status) return json({ error: "profile_required" }, 409);
-    const picked = status.rewards.find((reward) => reward.tier === tier.count);
-    if (picked && picked.color !== color) return json({ error: "already_chosen" }, 409);
-    if (!picked && status.count < tier.count) return json({ error: "tier_locked" }, 403);
-    await db.batch([
-      db
-        .prepare(
-          `INSERT OR IGNORE INTO invitation_rewards (user_id,tier,color)
-        SELECT user_id,?,? FROM player_profiles WHERE user_id=?`,
-        )
-        .bind(tier.count, color, id),
-      db
-        .prepare(
-          `UPDATE player_profiles SET username_color=? WHERE user_id=?
-        AND EXISTS (SELECT 1 FROM invitation_rewards WHERE user_id=? AND tier=? AND color=?)`,
-        )
-        .bind(color, id, id, tier.count, color),
-    ]);
-  } else {
-    await db
-      .prepare("UPDATE player_profiles SET username_color=NULL WHERE user_id=?")
-      .bind(id)
-      .run();
-  }
+  const refused = tier
+    ? await chooseColor(db, id, tier.count, color as string)
+    : await clearColor(db, id);
+  if (refused) return refused;
   const status = await statusFor(db, id);
   return !status
     ? json({ error: "profile_required" }, 409)

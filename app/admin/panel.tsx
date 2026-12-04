@@ -106,11 +106,9 @@ export default function AdminPanel({ displayName }: Readonly<{ displayName: stri
             Erreurs
           </button>
         </nav>
-        {section === "errors" ? (
-          <ErrorLog />
-        ) : section === "majestic" ? (
-          <MajesticCollection />
-        ) : (
+        {section === "errors" && <ErrorLog />}
+        {section === "majestic" && <MajesticCollection />}
+        {section === "grids" && (
           <>
             {error && <div className="admin-alert error">{error}</div>}
             {message && (

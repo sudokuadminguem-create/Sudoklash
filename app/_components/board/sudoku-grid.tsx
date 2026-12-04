@@ -220,7 +220,7 @@ export function SudokuGrid(props: Readonly<SudokuGridProps>) {
       </div>
       <div className="streamer-grid-rows" aria-hidden="true">
         {noteDigits.map((digit) => (
-          <span key={digit}>{String.fromCharCode(64 + digit)}</span>
+          <span key={digit}>{String.fromCodePoint(64 + digit)}</span>
         ))}
       </div>
       {grid}

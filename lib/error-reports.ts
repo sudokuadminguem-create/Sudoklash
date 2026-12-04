@@ -31,7 +31,7 @@ const clip = (value: string | null | undefined, max: number) =>
 export function cleanPath(path: string | null | undefined) {
   if (!path) return null;
   try {
-    return new URL(path, "http://x").pathname.slice(0, 300);
+    return new URL(path, "https://x").pathname.slice(0, 300);
   } catch {
     return null;
   }
