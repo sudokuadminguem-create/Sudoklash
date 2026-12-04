@@ -112,6 +112,8 @@ export function PlayModeContent({
   tournaments,
   duelTarget,
   onDuelTargetUsed,
+  startLevel = null,
+  onStartLevelUsed = () => {},
 }: Readonly<{
   mode: string;
   account: Account;
@@ -125,6 +127,8 @@ export function PlayModeContent({
   };
   duelTarget: DuelTarget;
   onDuelTargetUsed: () => void;
+  startLevel?: string | null;
+  onStartLevelUsed?: () => void;
 }>) {
   if (mode === "tournaments")
     return (
@@ -169,6 +173,8 @@ export function PlayModeContent({
       account={account}
       cosmetics={cosmetics}
       openAuth={openAuth}
+      startLevel={startLevel}
+      onStartLevelUsed={onStartLevelUsed}
     />
   );
 }

@@ -34,10 +34,10 @@ afterEach(() => {
   container.remove();
 });
 
-const renderApp = () =>
+const renderApp = (locale?: "fr" | "en") =>
   act(async () =>
     root.render(
-      <I18nProvider>
+      <I18nProvider locale={locale}>
         <SettingsProvider>
           <SettingsPanel notify={() => {}} />
           <SudokuBoard puzzle={puzzle} judge={localJudge(puzzle, solution)} difficulty="Facile" />
@@ -86,11 +86,18 @@ describe("language", () => {
     expect(label("Number pad")).not.toBeNull();
   });
 
-  it("follows the browser language before any choice is made", async () => {
+  it("keeps French pages in French whatever the browser language", async () => {
     browserLanguage("en-GB");
     await renderApp();
-    expect(label("Number pad")).not.toBeNull();
+    expect(label("Clavier numérique")).not.toBeNull();
     expect(window.localStorage.getItem("sudoklash:locale")).toBeNull();
+  });
+
+  it("uses the language of the address over a saved choice", async () => {
+    window.localStorage.setItem("sudoklash:locale", "fr");
+    await renderApp("en");
+    expect(label("Number pad")).not.toBeNull();
+    expect(document.documentElement.lang).toBe("en");
   });
 
   it("announces moves in English", async () => {

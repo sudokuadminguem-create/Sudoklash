@@ -90,4 +90,6 @@ export function applyDisplay(
  * Runs in <head>, before the first paint, so the page never shows the default look for a moment.
  * It mirrors parseSettings and preferredSettings on the three display settings.
  */
-export const displayScript = `try{var d=document.documentElement,s=localStorage.getItem(${JSON.stringify(STORAGE_KEY)}),o=s?JSON.parse(s):{},h=s?o.highContrast===true:matchMedia("(prefers-contrast: more)").matches,f=o.fontScale;d.dataset.contrast=h?"high":"normal";d.dataset.colorblind=o.colorblind===true?"on":"off";d.dataset.fontScale=f==="large"||f==="xlarge"?f:"normal"}catch(e){}`;
+// Wrapped in a function so its variables stay out of the global scope, where they would clash
+// with other inline scripts (the framework declares a global `o` when it streams metadata).
+export const displayScript = `(function(){try{var d=document.documentElement,s=localStorage.getItem(${JSON.stringify(STORAGE_KEY)}),o=s?JSON.parse(s):{},h=s?o.highContrast===true:matchMedia("(prefers-contrast: more)").matches,f=o.fontScale;d.dataset.contrast=h?"high":"normal";d.dataset.colorblind=o.colorblind===true?"on":"off";d.dataset.fontScale=f==="large"||f==="xlarge"?f:"normal"}catch(e){}})()`;

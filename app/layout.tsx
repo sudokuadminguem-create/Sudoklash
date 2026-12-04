@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { siteOrigin } from "@/lib/site-origin";
 import "./globals.css";
 import "./a11y.css";
 import "./themes.css";
 import "./menu-contrast.css";
 import { displayScript } from "./lib/settings-model";
-export const metadata: Metadata = {
-  metadataBase: new URL("https://sudoklash.galletguemeric.chatgpt.site"),
+// Absolute URLs (canonical, hreflang, Open Graph) are built on the domain the visitor used.
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...metadata, metadataBase: new URL(siteOrigin(await headers())) };
+}
+
+const metadata: Metadata = {
   title: "Sudoklash — Sudoku gratuit en ligne",
   description:
     "Joue gratuitement et sans compte à Sudoklash. Choisis ta difficulté en solo ou connecte-toi pour les défis et les duels classés.",
@@ -19,7 +25,6 @@ export const metadata: Metadata = {
   ],
   applicationName: "Sudoklash",
   creator: "Sudoklash",
-  alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   openGraph: {
     title: "Sudoklash — Sudoku gratuit en ligne",
@@ -29,7 +34,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Sudoklash — Sudoku gratuit en ligne",
     description: "Jouez au Sudoku en ligne et relevez les défis quotidiens et hebdomadaires.",
   },
@@ -50,7 +55,8 @@ export const viewport: Viewport = {
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // The display script sets data attributes on <html> before React looks at it.
+    // The display script sets data attributes on <html> before React looks at it. English
+    // pages carry lang="en" on their own container, and the game updates <html lang> itself.
     <html lang="fr" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: displayScript }} />

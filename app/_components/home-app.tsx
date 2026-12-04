@@ -284,6 +284,7 @@ function HomeContent() {
       <PremiumEffectProvider effectId={cosmetics.state?.victoryEffectId ?? "none"}>
         <main
           className="shell"
+          lang={locale}
           style={
             {
               "--grid-one": activeTheme.colors[0],

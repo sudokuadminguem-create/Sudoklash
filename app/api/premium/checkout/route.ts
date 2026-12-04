@@ -1,6 +1,7 @@
 import { getSiteUser } from "@/app/supabase-auth";
 import { premiumPacks, supportPacks } from "@/lib/premium";
 import { paymentsEnabled, paymentConfig, creditSession } from "@/lib/premium-payments";
+import { requestOrigin } from "@/lib/site-origin";
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -10,9 +11,8 @@ export function GET() {
 type Pack = { id: string; cents: number; gems?: number };
 
 /** Opens a Stripe Checkout session for a pack and returns the URL the player is sent to. */
-async function openCheckout(userId: string, pack: Pack, support: boolean) {
-  const { key, origin } = paymentConfig();
-  const base = new URL(origin).origin;
+async function openCheckout(base: string, userId: string, pack: Pack, support: boolean) {
+  const { key } = paymentConfig();
   const form = new URLSearchParams({
     mode: "payment",
     success_url: `${base}/?${support ? "support_session" : "premium_session"}={CHECKOUT_SESSION_ID}`,
@@ -68,7 +68,9 @@ export async function POST(request: Request) {
     if (support && body?.publishSupport !== true) return json({ error: "consent_required" }, 400);
     const pack = support ?? premiumPacks.find((p) => p.id === body?.packId);
     if (!pack) return json({ error: "invalid_pack" }, 400);
-    return json({ url: await openCheckout(user.userId, pack, Boolean(support)) });
+    return json({
+      url: await openCheckout(requestOrigin(request), user.userId, pack, Boolean(support)),
+    });
   } catch (e) {
     return json({ error: paymentError(e) }, 409);
   }
