@@ -52,6 +52,7 @@ describe("display settings", () => {
       "Grille",
       "Affichage",
       "Partie",
+      "Diffusion sur OBS",
       "Mobile",
       "Taille du texte",
     ]);
