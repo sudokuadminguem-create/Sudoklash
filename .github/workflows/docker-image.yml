@@ -90,6 +90,10 @@ jobs:
           push: false
           tags: sudoklash:analyse
           labels: ${{ steps.meta.outputs.labels }}
+          # Le stage runtime (apk upgrade) est toujours reconstruit : sinon le cache ressert
+          # des paquets Alpine antérieurs aux derniers correctifs de sécurité. L'étape
+          # Publication réutilise ensuite cette couche fraîche : l'image publiée est celle analysée.
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
