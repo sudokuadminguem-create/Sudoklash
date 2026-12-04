@@ -90,6 +90,10 @@ jobs:
           push: false
           tags: sudoklash:analyse
           labels: ${{ steps.meta.outputs.labels }}
+          # Le stage runtime (apk upgrade) est toujours reconstruit : sinon le cache ressert
+          # des paquets Alpine antérieurs aux derniers correctifs de sécurité. L'étape
+          # Publication réutilise ensuite cette couche fraîche : l'image publiée est celle analysée.
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -166,7 +170,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: inputs.push
 
       # Signature par clé : rien n'est envoyé au journal public Rekor.
