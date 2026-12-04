@@ -4,6 +4,8 @@ import { Gem } from "lucide-react";
 import { premiumPacks, euroPrice } from "@/lib/premium";
 import { authHeaders } from "@/app/lib/auth-headers";
 import type { Cosmetics } from "@/hooks/use-cosmetics";
+import { useI18n } from "@/app/lib/i18n";
+import { pagePath } from "@/app/lib/site-pages";
 export function PremiumPacks({
   signedIn,
   openAuth,
@@ -15,7 +17,11 @@ export function PremiumPacks({
 }>) {
   const [available, setAvailable] = useState<boolean | null>(null),
     [busy, setBusy] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    // Digital content delivered at once: the buyer must waive the right of withdrawal first
+    // (French Consumer Code, art. L221-28 13°).
+    [waived, setWaived] = useState(false);
+  const { t, locale } = useI18n();
   useEffect(() => {
     let live = true;
     void fetch("/api/premium/checkout", { cache: "no-store" })
@@ -70,13 +76,17 @@ export function PremiumPacks({
       openAuth();
       return;
     }
+    if (!waived) {
+      setMessage(t("purchase.waiverRequired"));
+      return;
+    }
     setBusy(packId);
     setMessage("");
     try {
       const r = await fetch("/api/premium/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-        body: JSON.stringify({ packId }),
+        body: JSON.stringify({ packId, waiveWithdrawal: true }),
       });
       if (!r.ok) throw new Error("checkout");
       const data = (await r.json()) as { url: string };
@@ -102,6 +112,18 @@ export function PremiumPacks({
           <output>Les packs sont prêts. Les paiements ne sont pas encore activés.</output>
         </p>
       )}
+      {available === true && signedIn && (
+        <label className="support-consent purchase-waiver">
+          <input type="checkbox" checked={waived} onChange={(e) => setWaived(e.target.checked)} />
+          <span>
+            {t("purchase.waiver")}{" "}
+            <a href={pagePath("sales", locale)} target="_blank" rel="noopener">
+              {t("purchase.terms")}
+            </a>
+            .
+          </span>
+        </label>
+      )}
       <div className="premium-packs">
         {premiumPacks.map((p) => (
           <article key={p.id}>
@@ -111,7 +133,7 @@ export function PremiumPacks({
             <span>Sudogemmes</span>
             <button
               className="primary"
-              disabled={available !== true || !!busy}
+              disabled={available !== true || !!busy || (signedIn && !waived)}
               onClick={() => void buy(p.id)}
             >
               {busy === p.id ? "Ouverture du paiement…" : `Acheter · ${euroPrice(p.cents)}`}

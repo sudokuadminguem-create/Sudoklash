@@ -364,3 +364,32 @@ export const livePresence = sqliteTable(
   },
   (t) => [index("live_presence_seen_at").on(t.seenAt)],
 );
+
+/** Request counters per client and action, for rate limiting (lib/rate-limit.ts). */
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    resetAt: integer("reset_at").notNull(),
+  },
+  (t) => [index("rate_limits_reset_at").on(t.resetAt)],
+);
+
+/** Errors seen in production, grouped by fingerprint (lib/error-reports.ts). */
+export const errorReports = sqliteTable(
+  "error_reports",
+  {
+    fingerprint: text("fingerprint").primaryKey(),
+    source: text("source").notNull(),
+    message: text("message").notNull(),
+    stack: text("stack"),
+    path: text("path"),
+    userAgent: text("user_agent"),
+    userId: text("user_id"),
+    count: integer("count").notNull(),
+    firstSeen: integer("first_seen").notNull(),
+    lastSeen: integer("last_seen").notNull(),
+  },
+  (t) => [index("error_reports_last_seen").on(t.lastSeen)],
+);

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createClient } from "@supabase/supabase-js";
 import { bearerToken, supabaseUrl, verifySupabaseToken } from "@/lib/supabase-config";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
@@ -72,6 +73,8 @@ export async function deletePlayerData(db: D1Database, userId: string) {
 export async function DELETE(request: Request) {
   const user = await verifySupabaseToken(bearerToken(request));
   if (!user) return json({ error: "authentication_required" }, 401);
+  const limited = await rateLimit(request, "accountDelete", user.id);
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as { confirmation?: string } | null;
   if (body?.confirmation !== "SUPPRIMER") return json({ error: "confirmation_required" }, 400);
   const key = serviceKey();

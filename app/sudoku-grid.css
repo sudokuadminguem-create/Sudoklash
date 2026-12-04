@@ -3816,7 +3816,7 @@ button {
   position: absolute;
   display: flex;
   color: var(--text);
-  font-size: clamp(.875rem, 2vw, 1rem);
+  font-size: clamp(0.875rem, 2vw, 1rem);
   font-weight: 800;
   line-height: 1;
   pointer-events: none;

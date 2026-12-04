@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
+import { siteOrigin } from "@/lib/site-origin";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const origin = siteOrigin(await headers());
   return {
     rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] },
-    sitemap: "https://sudoklash.galletguemeric.chatgpt.site/sitemap.xml",
-    host: "https://sudoklash.galletguemeric.chatgpt.site",
+    sitemap: `${origin}/sitemap.xml`,
+    host: origin,
   };
 }

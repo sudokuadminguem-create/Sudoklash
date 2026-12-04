@@ -27,12 +27,17 @@ export function ModePanel({
   account,
   cosmetics,
   openAuth,
+  startLevel = null,
+  onStartLevelUsed = () => {},
 }: Readonly<{
   mode: string;
   notify: (s: string) => void;
   account: Account;
   cosmetics: Cosmetics;
   openAuth: () => void;
+  /** A grid to start straight away (link from a content page). */
+  startLevel?: string | null;
+  onStartLevelUsed?: () => void;
 }>) {
   const [chosen, setChosen] = useState<string | null>(null),
     [resuming, setResuming] = useState<SoloSave | undefined>(),
@@ -45,6 +50,14 @@ export function ModePanel({
     setChosen(d);
     notify(t("solo.loaded", { level: levelName(t, d) }));
   };
+  useEffect(() => {
+    if (mode !== "solo" || !startLevel) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChosen(startLevel);
+    setResuming(undefined);
+    onStartLevelUsed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per requested grid
+  }, [mode, startLevel]);
   const userId = account.user?.id ?? null;
   // Look for a game to resume each time the difficulty picker shows up.
   useEffect(() => {

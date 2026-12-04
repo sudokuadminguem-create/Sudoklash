@@ -3,19 +3,10 @@ import { premiumPacks, supportPacks } from "./premium";
 export const paymentConfig = () => ({
   key: env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY,
   webhook: env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET,
-  origin:
-    env.PAYMENT_SITE_URL ||
-    process.env.PAYMENT_SITE_URL ||
-    "https://sudoklash.galletguemeric.chatgpt.site",
 });
 export const paymentsEnabled = () => {
   const c = paymentConfig();
-  return (
-    !!env.DB &&
-    !!c.key?.startsWith("sk_live_") &&
-    !!c.webhook?.startsWith("whsec_") &&
-    c.origin.startsWith("https://")
-  );
+  return !!env.DB && !!c.key?.startsWith("sk_live_") && !!c.webhook?.startsWith("whsec_");
 };
 type Session = {
   id: string;

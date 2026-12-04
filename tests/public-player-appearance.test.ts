@@ -31,7 +31,9 @@ describe("public player appearance", () => {
       image: `/api/players/avatar?id=${id}`,
     };
     const looks = await appearance(new Request(`http://test/api/players/appearance?ids=${id}`));
-    expect(((await looks.json()) as { appearances: unknown[] }).appearances[0]).toMatchObject(expected);
+    expect(((await looks.json()) as { appearances: unknown[] }).appearances[0]).toMatchObject(
+      expected,
+    );
     const ranking = await leaderboard();
     expect(((await ranking.json()) as { players: unknown[] }).players[0]).toMatchObject(expected);
     const response = await photo(new Request(`http://test/api/players/avatar?id=${id}`));
@@ -44,6 +46,8 @@ describe("public player appearance", () => {
     const response = await photo(new Request(`http://test/api/players/avatar?id=${id}`));
     expect(response.status).toBe(404);
     const ranking = await leaderboard();
-    expect(((await ranking.json()) as { players: { image: string | null }[] }).players[0].image).toBeNull();
+    expect(
+      ((await ranking.json()) as { players: { image: string | null }[] }).players[0].image,
+    ).toBeNull();
   });
 });

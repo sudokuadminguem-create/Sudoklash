@@ -19,6 +19,7 @@ import { rankFor } from "@/lib/ranked-rules";
 import { achievementFrames } from "@/lib/achievement-frames";
 import { playerAchievements } from "@/lib/achievement-awards";
 import { profileCards, profileTitles, unlockedRewards } from "@/lib/profile-rewards";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
@@ -385,6 +386,10 @@ export async function POST(request: Request) {
   if (typeof body?.id !== "string" || typeof body.action !== "string")
     return json({ error: "invalid_request" }, 400);
   const db = env.DB!;
+  if (body.action === "upload_avatar") {
+    const limited = await rateLimit(request, "avatarUpload", user.userId);
+    if (limited) return limited;
+  }
   try {
     const current = await state(user.userId);
     const handler = Object.hasOwn(actions, body.action) ? actions[body.action] : undefined;

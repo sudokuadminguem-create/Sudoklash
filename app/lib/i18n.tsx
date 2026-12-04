@@ -25,21 +25,28 @@ const Context = createContext<I18n>({
 });
 
 /**
- * The language of the interface. The server always renders French; a visitor whose browser or
- * saved choice says otherwise gets their language right after hydration.
+ * The language of the interface. A page whose URL carries a language (`/en`) passes it as
+ * `locale`: the server renders in that language and it wins over any saved choice. Elsewhere
+ * the server renders French and the saved choice, if any, applies right after hydration. The
+ * browser language alone never switches the French pages: search engines would index English
+ * text under French URLs.
  */
-export function I18nProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const [locale, setLocale] = useState<Locale>(defaultLocale);
+export function I18nProvider({
+  children,
+  locale: fixed,
+}: Readonly<{ children: ReactNode; locale?: Locale }>) {
+  const [locale, setLocale] = useState<Locale>(fixed ?? defaultLocale);
   useEffect(() => {
+    if (fixed) return;
     let saved: string | null = null;
     try {
       saved = window.localStorage.getItem(LOCALE_KEY);
     } catch {
-      // Unreadable storage: the browser language decides.
+      // Unreadable storage: French.
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLocale(detectLocale(saved, navigator.language));
-  }, []);
+    setLocale(detectLocale(saved, undefined));
+  }, [fixed]);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -49,6 +56,13 @@ export function I18nProvider({ children }: Readonly<{ children: ReactNode }>) {
       window.localStorage.setItem(LOCALE_KEY, next);
     } catch {
       // Not saved, but still applied for this visit.
+    }
+    // On the home page, keep the address in step with the language.
+    const path = window.location.pathname;
+    if (path === "/" || path === "/en") {
+      const url = new URL(window.location.href);
+      url.pathname = next === "en" ? "/en" : "/";
+      window.history.replaceState(window.history.state, "", url);
     }
   }, []);
   const value = useMemo(

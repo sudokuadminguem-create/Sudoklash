@@ -1,6 +1,8 @@
 import { getSiteUser } from "@/app/supabase-auth";
 import { premiumPacks, supportPacks } from "@/lib/premium";
 import { paymentsEnabled, paymentConfig, creditSession } from "@/lib/premium-payments";
+import { requestOrigin } from "@/lib/site-origin";
+import { rateLimit } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -10,9 +12,8 @@ export function GET() {
 type Pack = { id: string; cents: number; gems?: number };
 
 /** Opens a Stripe Checkout session for a pack and returns the URL the player is sent to. */
-async function openCheckout(userId: string, pack: Pack, support: boolean) {
-  const { key, origin } = paymentConfig();
-  const base = new URL(origin).origin;
+async function openCheckout(base: string, userId: string, pack: Pack, support: boolean) {
+  const { key } = paymentConfig();
   const form = new URLSearchParams({
     mode: "payment",
     success_url: `${base}/?${support ? "support_session" : "premium_session"}={CHECKOUT_SESSION_ID}`,
@@ -20,6 +21,9 @@ async function openCheckout(userId: string, pack: Pack, support: boolean) {
     client_reference_id: userId,
     "metadata[user_id]": userId,
     "metadata[pack_id]": pack.id,
+    // Kept with the payment as proof of the buyer's choices.
+    "metadata[terms_accepted_at]": new Date().toISOString(),
+    ...(support ? {} : { "metadata[withdrawal_waived]": "true" }),
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "eur",
     "line_items[0][price_data][unit_amount]": String(pack.cents),
@@ -55,9 +59,12 @@ export async function POST(request: Request) {
   const user = await getSiteUser(request);
   if (!user) return json({ error: "authentication_required" }, 401);
   if (!paymentsEnabled()) return json({ error: "payments_not_configured" }, 503);
+  const limited = await rateLimit(request, "checkout", user.userId);
+  if (limited) return limited;
   const body = (await request.json().catch(() => null)) as {
     packId?: string;
     publishSupport?: boolean;
+    waiveWithdrawal?: boolean;
     action?: string;
     sessionId?: string;
   } | null;
@@ -68,7 +75,11 @@ export async function POST(request: Request) {
     if (support && body?.publishSupport !== true) return json({ error: "consent_required" }, 400);
     const pack = support ?? premiumPacks.find((p) => p.id === body?.packId);
     if (!pack) return json({ error: "invalid_pack" }, 400);
-    return json({ url: await openCheckout(user.userId, pack, Boolean(support)) });
+    // Gems are delivered at once: the buyer must have waived the right of withdrawal.
+    if (!support && body?.waiveWithdrawal !== true) return json({ error: "waiver_required" }, 400);
+    return json({
+      url: await openCheckout(requestOrigin(request), user.userId, pack, Boolean(support)),
+    });
   } catch (e) {
     return json({ error: paymentError(e) }, 409);
   }

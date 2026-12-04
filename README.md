@@ -1,128 +1,111 @@
-# vinext-starter
+# Sudoklash
 
-A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
+Jeu de sudoku en ligne, gratuit, en français et en anglais : grilles solo de six niveaux et
+trois variantes (mini 6×6, diagonal, killer), défis quotidiens et hebdomadaires, parties
+classées, duels entre amis, salons privés et tournois. Application web installable (PWA),
+jouable hors connexion en mode entraînement.
 
-## Prerequisites
+## Technique
 
-- Node.js `>=22.13.0`
-- Portable: Windows, macOS, or Linux; no Bash required
-- Managed Linux: managed Linux runtime with Bash, `flock`, `curl`, `sha256sum`, and GNU `timeout`
-- Git is required only for publishing
+- [vinext](https://github.com/cloudflare/vinext) (API Next.js sur Vite), React 19, TypeScript
+- Cloudflare Workers et D1 (SQLite) avec Drizzle ; SQLite local en auto-hébergement
+- Supabase pour les comptes, Stripe Checkout pour les paiements
+- Vitest (tests unitaires et d'API), Playwright (bout en bout), ESLint, Prettier
 
-## Sites Lifecycle
+## Démarrer
 
-The Sites initializer copies the shared starter and selects managed-linux only when `SITES_MANAGED_LINUX_CONTAINER=1`; otherwise it selects portable. It saves the selection only in ignored `.sites-runtime/execution-profile.json`. Both profiles copy/configure first, then use the plugin's separate `install-dependencies.mjs` step to measure installation independently. Edit source under `app/` and follow the Sites skill for installation, preview, builds, and publishing.
-
-Whenever reopening or moving a checkout, run `node <plugin-root>/scripts/configure-execution-profile.mjs` before project commands. Profile changes do not alter tracked source or require reinstalling otherwise-valid dependencies; restart an existing preview to use the new selection. Do not commit or upload `.sites-runtime/`.
-
-This starter does not use `wrangler.jsonc`.
-
-`install:ci` runs `npm ci` once against the shared lockfile, disables parent-workspace discovery, and includes required dev/optional dependencies despite production/omit settings. Sharp defaults to prebuilt binaries unless explicitly configured otherwise. Do not overlap installers.
-
-- **Portable:** Preserve host HOME, npm cache, registry, proxy, temporary paths, retry/concurrency settings, and lifecycle-script policy. Use `--prefer-offline --no-audit --no-fund`.
-- **Managed Linux:** Use the existing project-local HOME/cache/tmp setup and Linux install lock, tarball preflight, and timeout. Restore the image-seeded npm cache only when its lockfile hash matches; retain network fallback. Builds keep their existing timeout. These helpers are not invoked by the portable profile.
-
-`scripts/sites-env.mjs` preserves the caller's HOME, npm cache, proxy, XDG, and temporary-directory configuration while defaulting Wrangler and Miniflare state to the checkout. If npm reports an unwritable cache, select a writable path with `npm_config_cache` for that install. The `dev` and `start` scripts also keep Wrangler logs inside the checkout. Generated `.sites-runtime/` and `.wrangler/` directories are disposable and ignored by Git.
-
-On portable, `npm run dev` uses `vinext dev` with HMR, starting at port 5173. Vinext records the running server in ignored `.vinext/` state, rejects an ordinary duplicate launch, and recovers stale state after a stopped process; exactly simultaneous starts can race. Pass `--port <port>` or `--hostname <host>` after `npm run dev --` when needed; keep portable previews on loopback.
-
-For browser QA on managed Linux, use `sites-preview start`. The project's dev script runs Vite and accepts the supervisor's `--host 0.0.0.0 --port 4173 --strictPort` arguments. The internal browser uses `http://terminal.local:4173/`; it is not a user-facing URL. The supervisor owns the preview lifecycle. The ignored local profile survives the supervisor's cleared process environment.
-
-The portable profile simulates ChatGPT sign-in only for loopback development requests. Visit `/signin-with-chatgpt?return_to=/` to sign in as `local_seedy` (`seedy@sites.test`, display name `Seedy`) and `/signout-with-chatgpt?return_to=/` to sign out. The development cookie preserves that identity across server restarts. Mock auth is disabled in the managed-linux profile and is not included in production builds; hosted authentication remains dispatch-owned.
-
-The Worker uses `vinext/server/fetch-handler`, including Vinext's config-aware image handling. After building, `npm start` runs that Worker locally through Wrangler on `127.0.0.1`, sharing `.wrangler/state` with dev preview and local D1 migrations; it does not deploy the site or simulate sign-in. Use the URL printed by the server. Pass `npm start -- --port <port>` to select a different built-preview port.
-
-Local previews use Miniflare's placeholder `Request.cf` metadata without a network lookup. Set `CLOUDFLARE_CF_FETCH_ENABLED=true` to opt into fetching preview metadata; this setting does not change hosted request metadata.
-
-Local tool usage metrics are disabled by default. Set `WRANGLER_SEND_METRICS=true` to opt in.
-
-## Included Shape
-
-- edit site code under `app/`
-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
-- `@cloudflare/workers-types` provides Worker types; `cloudflare-env.d.ts` declares optional `DB`/`BUCKET` bindings—update these declarations if binding names change
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
-
-## Workspace Auth Headers
-
-Signed-in visitors receive both `oai-authenticated-user-id` and `oai-authenticated-user-email`. Private Sites require every visitor to sign in; public Sites may also have anonymous visitors, for whom neither header is present.
-
-The user ID is stable for the same user on the same Site and different across Sites. Use it as the durable user key; use email and name for display or contact purposes.
-
-SIWC-authenticated workspace sites may also receive `oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty `name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by `oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const userId = requestHeaders.get("oai-authenticated-user-id");
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") === "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
-```
-
-## Optional Dispatch-Owned ChatGPT Sign-In
-
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use the returned `userId` as the stable user key for user-owned records; do not use email as a durable identifier.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send anonymous visitors through Sign in with ChatGPT.
-- In a Server Component, start sign-in with `<a href={chatGPTSignInPath(returnTo)} target="_top">`. The auth helper module is server-only; do not import it into a Client Component.
-- Do not use `fetch`, XHR, a client-side router, or a framework link that can prefetch the sign-in route. SIWC must start as a top-level navigation.
-- Never request the AuthAPI authorization endpoint directly. The dispatch-owned `/signin-with-chatgpt` route must start the SIWC flow.
-- Use `chatGPTSignOutPath(returnTo)` for browser sign-out links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the OAuth cookies, and identity header injection. Do not implement app routes for those reserved paths. Routes that do not import and call the helper remain anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the Sites hosting platform's access policy controls for workspace-wide restrictions, or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Local D1 migrations
-
-For a D1-backed local preview, generate SQL with `npm run db:generate`. Build once through the Sites skill's build entrypoint (or `npm run build` for standalone use) to generate `dist/server/wrangler.json`, rebuilding if bindings change. From the project root, apply each pending migration in order:
+Node.js 22.13 ou plus récent et pnpm (version fixée dans `package.json`).
 
 ```sh
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_example.sql
+pnpm install
+pnpm dev          # http://localhost:5173
 ```
 
-Replace the filename with the pending migration and `DB` with your D1 binding name if different. Use `.wrangler/state`, not `.wrangler/state/v3`; Wrangler adds the versioned directories. Do not replay migrations already applied locally. This updates only the preview database; publishing applies production migrations separately.
+Le mode solo invité fonctionne sans base ni compte. Pour une base locale, appliquer les
+migrations `drizzle/` (voir « Base de données »).
 
-## Diagnostic Commands
+| Commande                | Rôle                                                          |
+| ----------------------- | ------------------------------------------------------------- |
+| `pnpm dev`              | serveur de développement                                      |
+| `pnpm build`            | build de production (Worker Cloudflare)                       |
+| `pnpm start`            | sert le build localement avec Wrangler                        |
+| `pnpm build:standalone` | build Node.js autonome (utilisé par le Dockerfile)            |
+| `pnpm check`            | types, lint et tests                                          |
+| `pnpm test:coverage`    | tests avec couverture                                         |
+| `pnpm test:e2e`         | tests de bout en bout                                         |
+| `pnpm format`           | formate le code (vérifié en CI par `pnpm format:check`)       |
+| `pnpm db:generate`      | génère une migration après une modification de `db/schema.ts` |
 
-- `npm run install:ci`: perform the one locked dependency install
-- `npm run dev`: start the Vite/Vinext development server
-- `npm run build`: build the deployable Sites artifact
-- `npm run start`: preview the built Worker locally with D1/R2 support
-- `npm run db:generate`: generate Drizzle migrations after schema changes
+## Organisation
 
-When using the Sites plugin, follow its skill instructions for installation, builds, and publishing. These npm commands remain available for standalone use.
+```
+app/
+  _components/     interface du jeu (home-app.tsx : l'application)
+  _site/           pages publiques : guides, niveaux, pages légales, pages d'erreur
+  [slug]/, en/     pages publiques en français (/regles-du-sudoku…) et en anglais (/en/…)
+  api/             routes serveur
+  admin/           panneau d'administration (grilles, défis cachés, erreurs)
+  lib/             code partagé côté client (i18n, réglages, pages publiques)
+db/schema.ts       schéma de la base ; drizzle/ : migrations
+lib/               règles du jeu, solveur, générateur, paiement, limitation de débit…
+tests/, e2e/       tests Vitest et Playwright
+```
 
-The portable build runs Vinext directly without a host `timeout` command. The managed-linux build uses `scripts/build-verified.sh` and its existing `SITES_BUILD_TIMEOUT` setting.
+## Avant l'ouverture au public
 
-## Learn More
+- **Informations légales** : renseigner `app/lib/legal-info.ts` (éditeur, SIRET, adresse,
+  hébergeur, contact). Tant qu'un champ est vide, les pages légales affichent « à compléter ».
+  Indiquer aussi le médiateur de la consommation dans les CGV (`app/_site/content/legal.tsx`),
+  ajuster la liste des sous-traitants (`processors`) à l'hébergement réel, et faire relire les
+  textes : ce sont des modèles, pas un avis juridique.
+- **Secrets** sur l'hébergement (jamais dans le dépôt) : `STRIPE_SECRET_KEY`,
+  `STRIPE_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` (suppression de compte, voir
+  `docs/account-deletion.md`).
+- **Supabase** : configurer l'URL du site et les adresses de redirection autorisées sur le
+  nouveau domaine, ainsi qu'un serveur d'envoi d'emails (SMTP) à son nom.
 
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+## Domaine et langues
+
+Le site n'a pas d'adresse écrite dans le code : sitemap, `robots.txt`, liens canoniques et
+`hreflang`, retours de paiement Stripe sont construits à partir du domaine de la requête. Le
+même build sert donc n'importe quel domaine.
+
+Le français est à la racine (`/`, `/regles-du-sudoku`…), l'anglais sous `/en`. Les textes du jeu
+sont dans `app/lib/messages/` (mêmes clés en français et en anglais, vérifié par les tests) ; les
+pages publiques et leurs adresses dans `app/lib/site-pages.ts` et `app/_site/content/`. Les
+liens `/?jouer=easy`, `/?jouer=daily`, `/?jouer=killer`… ouvrent directement un mode ou un niveau.
+
+## Exploitation
+
+- **Erreurs** : les erreurs serveur non interceptées (`instrumentation.ts`) et celles des
+  navigateurs (`/api/errors`) sont écrites en JSON dans les logs et enregistrées dans la base,
+  regroupées et gardées 30 jours. Elles sont consultables dans le panneau d'administration
+  (`/admin`, onglet « Erreurs »).
+- **Limitation de débit** : `lib/rate-limit.ts`, compteurs dans la base par compte ou par adresse
+  IP hachée (paiement, demandes d'amis, duels, salons, pseudo, photo, suppression de compte).
+  Ajuster les seuils dans `limits`. Une route dépassée répond `429` avec `Retry-After`.
+- **Santé** : `/api/health` vérifie que l'application et la base répondent.
+- **Administration** : réservée au compte dont l'email est défini dans `app/admin/auth.ts`.
+
+## Base de données
+
+Après une modification de `db/schema.ts`, `pnpm db:generate` crée la migration dans `drizzle/`.
+En production, l'hébergement applique les migrations ; en auto-hébergement, le conteneur les
+applique au démarrage. Pour une base de développement locale, construire une fois
+(`pnpm build`) puis appliquer chaque migration :
+
+```sh
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB \
+  --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_loving_mole_man.sql
+```
+
+## Plateforme d'hébergement
+
+Le site est publié sur une plateforme qui construit le Worker avec vinext et fournit la base D1
+(`.openai/hosting.json`). En développement local, `/signin-with-chatgpt?return_to=/` simule une
+connexion (désactivé en production). La connexion des joueurs passe par Supabase
+(`app/supabase-auth.ts`) ; `app/chatgpt-auth.ts` gère la connexion facultative fournie par la
+plateforme.
 
 ## Auto-hébergement (Docker)
 
@@ -136,6 +119,8 @@ nginx). Dans ce mode :
 
 - la base D1 est remplacée par un fichier SQLite dans le volume `data` (migrations `drizzle/`
   appliquées au démarrage) ; sauvegardez ce volume ;
+- le reverse proxy doit transmettre `Host` (ou `X-Forwarded-Host`) et `X-Forwarded-For` : le
+  domaine du site et l'adresse des visiteurs (limitation de débit) en sont déduits ;
 - seule la connexion Supabase est acceptée : les en-têtes d'identité de la plateforme
   (`oai-authenticated-*`) sont ignorés, car n'importe qui pourrait les envoyer ;
 - la configuration propre à Docker (`next.config.ts`) ne s'active qu'avec
@@ -165,6 +150,9 @@ signature (cosign 3 ou plus récent) :
 cosign verify --key cosign.pub --new-bundle-format --insecure-ignore-tlog=true docker.io/gambijul/sudoklash:latest
 ```
 
-## End-to-end tests
+## Tests de bout en bout
 
-`pnpm test:e2e` drives the real app in Chromium (desktop and mobile viewports) with Playwright. It starts `pnpm dev` itself, or reuses a server already on port 5173, and uses the guest solo mode, so it needs no account or database. The first time, run `pnpm exec playwright install chromium`.
+`pnpm test:e2e` pilote la vraie application dans Chromium (formats ordinateur et mobile) avec
+Playwright. Il démarre `pnpm dev` lui-même, ou réutilise un serveur déjà lancé sur le port 5173, et
+utilise le mode solo invité : ni compte ni base nécessaires. La première fois, lancer
+`pnpm exec playwright install chromium`.

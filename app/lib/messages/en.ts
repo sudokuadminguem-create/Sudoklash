@@ -114,10 +114,12 @@ export const en: Record<MessageKey, string> = {
   "settings.group.grid": "Grid",
   "settings.obs.title": "Streaming with OBS",
   "settings.obs.source": "Window Capture (Windows)",
-  "settings.obs.help": "Open Sudoklash from the Start menu. In OBS, add a Window Capture source and select the Sudoklash window. It may be listed under chrome.exe or msedge.exe.",
+  "settings.obs.help":
+    "Open Sudoklash from the Start menu. In OBS, add a Window Capture source and select the Sudoklash window. It may be listed under chrome.exe or msedge.exe.",
   "settings.obs.guide": "Official OBS guide",
   "settings.streamerMode": "Streamer mode",
-  "settings.streamerMode.help": "Shows column numbers above the grid and row letters on the left so you can call out cells like B7.",
+  "settings.streamerMode.help":
+    "Shows column numbers above the grid and row letters on the left so you can call out cells like B7.",
   "settings.group.display": "Display",
   "settings.highContrast": "High contrast",
   "settings.highContrast.help":
@@ -297,4 +299,11 @@ export const en: Record<MessageKey, string> = {
   "hint.hiddenSingleTitle": "A single place",
   "hint.hiddenSingleText":
     "{lead} {unit}: one of the missing digits can only go in one place, {cell}.",
+
+  // Purchases
+  "purchase.waiver":
+    "I ask for the Sudogems to be delivered immediately and waive my right of withdrawal. I accept the",
+  "purchase.terms": "terms of sale",
+  "purchase.waiverRequired": "Tick the box above to buy.",
+  "purchase.donationTerms": "Donations are not refundable. Learn more in the",
 };

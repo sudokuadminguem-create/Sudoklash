@@ -12,7 +12,10 @@ export function FullscreenButton() {
 
   useEffect(() => {
     const sync = () => setActive(Boolean(document.fullscreenElement));
-    setAvailable(document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === "function");
+    setAvailable(
+      document.fullscreenEnabled &&
+        typeof document.documentElement.requestFullscreen === "function",
+    );
     sync();
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
@@ -37,7 +40,7 @@ export function FullscreenButton() {
       <button className="icon" type="button" aria-label={label} title={label} onClick={toggle}>
         <Icon aria-hidden="true" />
       </button>
-      {failed && <span className="desktop-fullscreen-error" role="status">{t("shell.fullscreenError")}</span>}
+      {failed && <output className="desktop-fullscreen-error">{t("shell.fullscreenError")}</output>}
     </div>
   );
 }

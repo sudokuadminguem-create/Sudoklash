@@ -32,14 +32,23 @@ const stored = () =>
 
 describe("variant games", () => {
   it("awards the playground frame after a validated Mini 6x6 win", async () => {
-    expect((await callRoute(cosmetics)).body.unlockedFrames).not.toContain("challenge-mini-playground");
+    expect((await callRoute(cosmetics)).body.unlockedFrames).not.toContain(
+      "challenge-mini-playground",
+    );
     await start("mini");
     const game = stored();
     vi.advanceTimersByTime(MIN_SOLO_SECONDS * 1000);
-    const result = await callRoute(POST, { action: "complete", gameId: game.id, grid: game.solution.split("").map(Number) });
+    const result = await callRoute(POST, {
+      action: "complete",
+      gameId: game.id,
+      grid: game.solution.split("").map(Number),
+    });
     expect(result.status).toBe(200);
     expect((await callRoute(cosmetics)).body.unlockedFrames).toContain("challenge-mini-playground");
-    const equipped = await callRoute(equip, { action: "equip_frame", id: "challenge-mini-playground" });
+    const equipped = await callRoute(equip, {
+      action: "equip_frame",
+      id: "challenge-mini-playground",
+    });
     expect(equipped.status).toBe(200);
     expect(equipped.body.frameId).toBe("challenge-mini-playground");
   });
@@ -48,14 +57,24 @@ describe("variant games", () => {
     const game = stored();
     expect((await callRoute(cosmetics)).body.unlockedFrames).not.toContain("challenge-l-026");
     vi.advanceTimersByTime(MIN_SOLO_SECONDS * 1000);
-    const result = await callRoute(POST, { action: "complete", gameId: game.id, grid: game.solution.split("").map(Number) });
+    const result = await callRoute(POST, {
+      action: "complete",
+      gameId: game.id,
+      grid: game.solution.split("").map(Number),
+    });
     expect(result.status).toBe(200);
     expect((await callRoute(cosmetics)).body.unlockedFrames).toContain("challenge-l-026");
     const equipped = await callRoute(equip, { action: "equip_frame", id: "challenge-l-026" });
     expect(equipped.status).toBe(200);
     expect(equipped.body.frameId).toBe("challenge-l-026");
     await callRoute(cosmetics);
-    expect(db.prepare("SELECT COUNT(*) AS n FROM achievement_unlocks WHERE achievement_id='challenge-l-026'").get()).toEqual({ n: 1 });
+    expect(
+      db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM achievement_unlocks WHERE achievement_id='challenge-l-026'",
+        )
+        .get(),
+    ).toEqual({ n: 1 });
   });
   it("rejects unknown variants", async () => {
     for (const bad of ["classic", "hyper", 3, null, ""])

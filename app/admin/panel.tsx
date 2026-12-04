@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { Check, ChevronLeft, LockKeyhole, Save, ShieldCheck } from "lucide-react";
 import { authHeaders } from "@/app/lib/auth-headers";
 import MajesticCollection from "./majestic-collection";
+import ErrorLog from "./error-log";
 
 type Kind = "daily" | "weekly";
 type Config = { title: string; puzzle: string };
 
 export default function AdminPanel({ displayName }: Readonly<{ displayName: string }>) {
   const [configs, setConfigs] = useState<Record<Kind, Config> | null>(null),
-    [section, setSection] = useState<"grids" | "majestic">("grids"),
+    [section, setSection] = useState<"grids" | "majestic" | "errors">("grids"),
     [saving, setSaving] = useState<Kind | null>(null),
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
@@ -77,8 +78,8 @@ export default function AdminPanel({ displayName }: Readonly<{ displayName: stri
             </span>
             <h1>Panneau d’administration</h1>
             <p>
-              Gère les grilles quotidiennes et hebdomadaires, et consulte ta collection privée de
-              défis Majestueux.
+              Gère les grilles quotidiennes et hebdomadaires, consulte ta collection privée de défis
+              Majestueux et les erreurs rencontrées en production.
             </p>
           </div>
         </div>
@@ -97,10 +98,17 @@ export default function AdminPanel({ displayName }: Readonly<{ displayName: stri
           >
             Majestueux · 25 défis cachés
           </button>
+          <button
+            className={section === "errors" ? "active" : ""}
+            aria-current={section === "errors" ? "page" : undefined}
+            onClick={() => setSection("errors")}
+          >
+            Erreurs
+          </button>
         </nav>
-        {section === "majestic" ? (
-          <MajesticCollection />
-        ) : (
+        {section === "errors" && <ErrorLog />}
+        {section === "majestic" && <MajesticCollection />}
+        {section === "grids" && (
           <>
             {error && <div className="admin-alert error">{error}</div>}
             {message && (
