@@ -166,6 +166,16 @@ async function completeGame(userId: string, game: Game, grid: unknown) {
   return json({ saved: true, xpGained: soloXpFor(game.difficulty), elapsedSeconds });
 }
 
+async function startGame(request: Request, user: SiteUser | null, body: Body) {
+  if (user) {
+    const limited = await rateLimit(request, "soloStart", user.userId);
+    if (limited) return limited;
+  }
+  return body.variant === undefined
+    ? startClassic(user, body.difficulty)
+    : startVariant(user, body.variant);
+}
+
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Body | null;
   if (!body) return json({ error: "invalid_request" }, 400);
@@ -173,15 +183,7 @@ export async function POST(request: Request) {
   const user =
     body.action === "start" && body.practice === true ? null : await getSiteUser(request);
 
-  if (body.action === "start") {
-    if (user) {
-      const limited = await rateLimit(request, "soloStart", user.userId);
-      if (limited) return limited;
-    }
-    return body.variant === undefined
-      ? startClassic(user, body.difficulty)
-      : startVariant(user, body.variant);
-  }
+  if (body.action === "start") return startGame(request, user, body);
 
   if (!user) return json({ error: "authentication_required" }, 401);
   const game = await gameFor(user.userId, body.gameId);

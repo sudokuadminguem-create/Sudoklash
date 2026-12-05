@@ -9,6 +9,19 @@ import type { LiveTournament } from "@/lib/tournament-spectator";
 const refreshMs = 2000;
 const playerStatus = { playing: "En jeu", finished: "Grille terminée", eliminated: "Éliminé" };
 
+/** Message shown instead of the live view: an error, the first load, or the end. */
+function statusNotice(error: string | null | undefined, view: LiveTournament | null | undefined) {
+  if (error) return error;
+  if (!view) return "Chargement du direct…";
+  return "Le direct est terminé. Retrouve les résultats dans le classement officiel.";
+}
+
+/** A given shows its digit; a cell the leader found shows a mark, never the digit. */
+function cellText(given: string, found: boolean) {
+  if (given !== "0") return given;
+  return found ? "✓" : null;
+}
+
 export function TournamentSpectator({ id, onClose }: { id: string; onClose: () => void }) {
   const [view, setView] = useState<LiveTournament | null>(null);
   const [error, setError] = useState("");
@@ -72,14 +85,8 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
           Quitter le direct
         </button>
       </div>
-      {error ? (
-        <p role="status">{error}</p>
-      ) : !view ? (
-        <p role="status">Chargement du direct…</p>
-      ) : !view.live ? (
-        <p role="status">
-          Le direct est terminé. Retrouve les résultats dans le classement officiel.
-        </p>
+      {error || !view?.live ? (
+        <p role="status">{statusNotice(error, view)}</p>
       ) : (
         <div className="tournament-spectator-content">
           {view.leader && (
@@ -109,7 +116,7 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
                         const found = view.leader!.found[index] === "1";
                         return (
                           <td key={col} className={found ? "tournament-found" : undefined}>
-                            <span>{given !== "0" ? given : found ? "✓" : null}</span>
+                            <span>{cellText(given, found)}</span>
                           </td>
                         );
                       })}
