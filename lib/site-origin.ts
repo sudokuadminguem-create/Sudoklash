@@ -10,11 +10,28 @@ const VALID_HOST = /^[a-z0-9.-]+(:\d{1,5})?$|^\[[0-9a-f:]+\](:\d{1,5})?$/i;
 const first = (value: string | null) => value?.split(",")[0]?.trim().toLowerCase() || "";
 
 /**
+ * SITE_URL, when set, fixes the public address: the Host and X-Forwarded-Host headers come
+ * from the visitor unless a proxy overwrites them, and must not decide the links a cache keeps.
+ */
+function configuredOrigin() {
+  const value = typeof process === "undefined" ? undefined : process.env.SITE_URL;
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * `https://host` of the current request. The host comes from `X-Forwarded-Host` (set by a
  * reverse proxy) or `Host`; the scheme is always https except on a local address, so a proxy
  * that terminates TLS without forwarding the scheme still yields public https links.
  */
 export function siteOrigin(headers: HeaderSource, fallbackUrl?: string): string {
+  const configured = configuredOrigin();
+  if (configured) return configured;
   let host = first(headers.get("x-forwarded-host")) || first(headers.get("host"));
   if (!host && fallbackUrl) host = new URL(fallbackUrl).host.toLowerCase();
   if (!VALID_HOST.test(host)) host = "localhost";

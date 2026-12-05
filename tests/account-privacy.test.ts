@@ -58,10 +58,31 @@ describe("account privacy", () => {
     expect(mocks.remove).toHaveBeenCalledWith("alice");
     expect(db.prepare("SELECT user_id FROM player_profiles").all()).toEqual([{ user_id: "bob" }]);
   });
-  it("keeps game data when the identity service refuses deletion", async () => {
+  it("removes game data before the identity, so a refused deletion can be retried", async () => {
     (env as unknown as Record<string, unknown>).SUPABASE_SERVICE_ROLE_KEY = "test-secret";
     mocks.remove.mockResolvedValue({ error: { message: "failed" } });
     expect((await DELETE(request())).status).toBe(502);
-    expect(db.prepare("SELECT COUNT(*) AS n FROM player_profiles").get()).toEqual({ n: 2 });
+    expect(db.prepare("SELECT user_id FROM player_profiles").all()).toEqual([{ user_id: "bob" }]);
+    mocks.remove.mockResolvedValue({ error: null });
+    expect((await DELETE(request())).status).toBe(200);
+  });
+  it("keeps the identity when the game data cannot be removed", async () => {
+    (env as unknown as Record<string, unknown>).SUPABASE_SERVICE_ROLE_KEY = "test-secret";
+    db.exec("DROP TABLE player_profiles");
+    expect((await DELETE(request())).status).toBe(503);
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+  it("forgets the player in error reports and rate limits", async () => {
+    (env as unknown as Record<string, unknown>).SUPABASE_SERVICE_ROLE_KEY = "test-secret";
+    db.prepare(
+      "INSERT INTO error_reports(fingerprint,source,message,user_id,count,first_seen,last_seen) VALUES ('f','server','m','alice',1,1,1)",
+    ).run();
+    db.prepare("INSERT INTO rate_limits(key,count,reset_at) VALUES ('checkout:u:alice',1,1)").run();
+    db.prepare("INSERT INTO rate_limits(key,count,reset_at) VALUES ('checkout:u:bob',1,1)").run();
+    expect((await DELETE(request())).status).toBe(200);
+    expect(db.prepare("SELECT user_id FROM error_reports").get()).toEqual({ user_id: null });
+    expect(db.prepare("SELECT key FROM rate_limits WHERE key LIKE 'checkout:%'").all()).toEqual([
+      { key: "checkout:u:bob" },
+    ]);
   });
 });

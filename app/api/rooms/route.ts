@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
 import { getSiteUser } from "@/app/supabase-auth";
 import { isSoloDifficulty } from "@/lib/difficulties";
-import { isVariantId, variantInfo } from "@/lib/variants";
+import { isVariantId, sizeOfCells, variantInfo } from "@/lib/variants";
 import { pickPuzzle } from "@/lib/puzzle-picker";
 import { pickVariantGame } from "@/lib/variant-picker";
 import { rateLimit } from "@/lib/rate-limit";
+import { isCellIndex, isDigit, isEntryId, mistakeKey, MAX_MISTAKES } from "@/lib/entry-validation";
+import { MIN_COMPLETE_SECONDS } from "@/lib/solo-rules";
 
 export const dynamic = "force-dynamic";
 type Room = {
@@ -35,13 +37,14 @@ async function snapshot(db: D1Database, id: string, user: string) {
   if (!room) return fail("Salon introuvable ou expiré.", 404);
   const players = await db
     .prepare(
-      "SELECT m.user_id,m.is_ready,m.progress,p.username,p.username_color FROM private_room_players m LEFT JOIN player_profiles p ON p.user_id=m.user_id WHERE m.room_id=? ORDER BY m.user_id",
+      "SELECT m.user_id,m.is_ready,m.progress,m.mistakes,p.username,p.username_color FROM private_room_players m LEFT JOIN player_profiles p ON p.user_id=m.user_id WHERE m.room_id=? ORDER BY m.user_id",
     )
     .bind(id)
     .all<{
       user_id: string;
       is_ready: number;
       progress: number;
+      mistakes: number;
       username: string | null;
       username_color: string | null;
     }>();
@@ -168,42 +171,67 @@ const startRace: RoomAction = async (db, room, userId) => {
   return null;
 };
 
-const checkDigit: RoomAction = (_db, room, _userId, b) => {
-  const { index, number } = b;
+type Member = { solved: string; mistakes: number };
+const memberOf = (db: D1Database, room: Room, userId: string) =>
+  db
+    .prepare("SELECT solved,mistakes FROM private_room_players WHERE room_id=? AND user_id=?")
+    .bind(room.id, userId)
+    .first<Member>();
+
+// The server judges each digit like a ranked match: a wrong one costs a life, three end the
+// race for that player, and progress counts only cells confirmed one by one. A free verdict
+// (or a progress count of a submitted grid) would let a script read the whole solution.
+const checkDigit: RoomAction = async (db, room, userId, b) => {
+  const { index, number, mistakeId } = b;
+  const size = sizeOfCells(room.puzzle.length) ?? 9;
   if (
     !racing(room) ||
-    !isInteger(index) ||
+    !isCellIndex(index, room.puzzle.length) ||
     room.puzzle[index] !== "0" ||
-    !isInteger(number) ||
-    number < 1 ||
-    number > 9
+    !isDigit(number, size) ||
+    !isEntryId(mistakeId)
   )
     return impossible();
-  return json({ correct: Number(room.solution[index]) === number });
-};
-
-const recordProgress: RoomAction = async (db, room, userId, b) => {
-  const { grid } = b;
-  if (!racing(room) || !Array.isArray(grid) || grid.length !== room.solution.length)
-    return impossible();
-  const progress = grid.filter(
-    (digit, index) => room.puzzle[index] === "0" && digit === Number(room.solution[index]),
-  ).length;
-  await db
-    .prepare(
-      "UPDATE private_room_players SET progress=MAX(progress,?) WHERE room_id=? AND user_id=?",
-    )
-    .bind(progress, room.id, userId)
-    .run();
-  return json({ ok: true });
+  const member = await memberOf(db, room, userId);
+  if (!member || member.mistakes >= MAX_MISTAKES) return impossible();
+  if (room.solution[index] !== String(number)) {
+    const key = mistakeKey(mistakeId, index, number);
+    await db
+      .prepare(
+        "UPDATE private_room_players SET mistakes=mistakes+1,last_mistake=?1 WHERE room_id=?2 AND user_id=?3 AND mistakes<?4 AND (last_mistake IS NULL OR last_mistake!=?1)",
+      )
+      .bind(key, room.id, userId, MAX_MISTAKES)
+      .run();
+    const updated = await memberOf(db, room, userId);
+    return json({ correct: false, mistakes: updated?.mistakes ?? member.mistakes + 1 });
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await memberOf(db, room, userId);
+    if (!current) break;
+    const known = current.solved.padEnd(room.puzzle.length, "0");
+    if (known[index] === "1") break;
+    const solved = `${known.slice(0, index)}1${known.slice(index + 1)}`;
+    const written = await db
+      .prepare(
+        "UPDATE private_room_players SET solved=?,progress=? WHERE room_id=? AND user_id=? AND solved=?",
+      )
+      .bind(solved, solved.split("1").length - 1, room.id, userId, current.solved)
+      .run();
+    if (written.meta.changes) break;
+  }
+  return json({ correct: true, mistakes: member.mistakes });
 };
 
 const completeRace: RoomAction = async (db, room, userId, b) => {
   if (!racing(room) || b.grid !== room.solution) return impossible();
+  if (Date.now() - (room.started_at ?? 0) < MIN_COMPLETE_SECONDS * 1000)
+    return fail("Grille validée trop vite.", 422);
   await db.batch([
     db
-      .prepare("UPDATE private_rooms SET winner_id=? WHERE id=? AND winner_id IS NULL")
-      .bind(userId, room.id),
+      .prepare(
+        "UPDATE private_rooms SET winner_id=? WHERE id=? AND winner_id IS NULL AND EXISTS (SELECT 1 FROM private_room_players WHERE room_id=? AND user_id=? AND mistakes<?)",
+      )
+      .bind(userId, room.id, room.id, userId, MAX_MISTAKES),
     db
       .prepare(
         "UPDATE private_room_players SET progress=? WHERE room_id=? AND user_id=? AND EXISTS (SELECT 1 FROM private_rooms WHERE id=? AND winner_id=?)",
@@ -217,7 +245,6 @@ const roomActions: Record<string, RoomAction> = {
   ready: setReady,
   start: startRace,
   check: checkDigit,
-  progress: recordProgress,
   complete: completeRace,
 };
 

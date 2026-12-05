@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 const token = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -27,6 +28,15 @@ export async function POST(request: Request) {
   )
     return response({ error: "invalid_presence" }, 400);
   const now = Date.now();
+  // Each random tab id would count as one more player online: cap new ones per address.
+  const known = await db
+    .prepare("SELECT 1 AS ok FROM live_presence WHERE tab_id=?")
+    .bind(body.tabId)
+    .first();
+  if (!known) {
+    const limited = await rateLimit(request, "presenceTab");
+    if (limited) return limited;
+  }
   await db.batch([
     db.prepare("DELETE FROM live_presence WHERE seen_at < ?").bind(now - 120_000),
     db

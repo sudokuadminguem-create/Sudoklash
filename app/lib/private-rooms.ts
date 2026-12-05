@@ -19,6 +19,7 @@ export type RoomPlayer = {
   usernameColor?: string;
   is_ready: number;
   progress: number;
+  mistakes?: number;
 };
 export type RoomSnapshot = { room: Room; players: RoomPlayer[] };
 export async function roomRequest<T>(body?: Record<string, unknown>, id?: string): Promise<T> {

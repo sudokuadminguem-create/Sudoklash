@@ -119,8 +119,12 @@ nginx). Dans ce mode :
 
 - la base D1 est remplacée par un fichier SQLite dans le volume `data` (migrations `drizzle/`
   appliquées au démarrage) ; sauvegardez ce volume ;
-- le reverse proxy doit transmettre `Host` (ou `X-Forwarded-Host`) et `X-Forwarded-For` : le
-  domaine du site et l'adresse des visiteurs (limitation de débit) en sont déduits ;
+- le reverse proxy doit transmettre `X-Forwarded-For` en y **ajoutant** l'adresse du visiteur :
+  l'entrée ajoutée par votre proxy (la dernière, ou l'avant-dernière avec `TRUSTED_PROXY_COUNT=2`,
+  etc.) sert à la limitation de débit ; `CF-Connecting-IP` est ignoré, car un visiteur pourrait
+  l'envoyer lui-même ;
+- renseignez `SITE_URL` (par exemple `https://www.example.com`) : sinon le domaine du site est
+  déduit de `Host` ou `X-Forwarded-Host`, que le proxy doit alors réécrire ;
 - seule la connexion Supabase est acceptée : les en-têtes d'identité de la plateforme
   (`oai-authenticated-*`) sont ignorés, car n'importe qui pourrait les envoyer ;
 - la configuration propre à Docker (`next.config.ts`) ne s'active qu'avec

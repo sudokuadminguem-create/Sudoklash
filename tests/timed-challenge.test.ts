@@ -25,9 +25,17 @@ describe("daily challenge", () => {
     expect((await callRoute(GET)).status).toBe(401);
   });
 
-  it("serves a bank puzzle without its solution", async () => {
+  it("hides the grid until the timer starts", async () => {
     const { body } = await callRoute(GET);
     expect(body.status).toBe("not_started");
+    expect(body.puzzle).toEqual(Array(81).fill(0));
+    expect(body.solution).toBeUndefined();
+  });
+
+  it("serves a bank puzzle without its solution once started", async () => {
+    await callRoute(POST, { action: "ready" });
+    const { body } = await callRoute(GET);
+    expect(body.status).toBe("in_progress");
     expect(body.puzzle).toHaveLength(81);
     expect(body.solution).toBeUndefined();
     expect(solveGrid(body.puzzle)).not.toBeNull();

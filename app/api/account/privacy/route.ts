@@ -43,6 +43,8 @@ export async function deletePlayerData(db: D1Database, userId: string) {
   ].map((table) => db.prepare(`DELETE FROM ${table} WHERE user_id=?`).bind(userId));
   statements.push(
     db.prepare("UPDATE player_profiles SET invited_by=NULL WHERE invited_by=?").bind(userId),
+    db.prepare("UPDATE error_reports SET user_id=NULL WHERE user_id=?").bind(userId),
+    db.prepare("DELETE FROM rate_limits WHERE key LIKE ?").bind(`%:u:${userId}`),
     db
       .prepare(
         "DELETE FROM private_room_players WHERE room_id IN (SELECT id FROM private_rooms WHERE host_id=?)",
@@ -82,13 +84,15 @@ export async function DELETE(request: Request) {
   const admin = createClient(supabaseUrl, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return json({ error: "deletion_failed" }, 502);
+  // Game data first: once the identity is gone the player can no longer sign in to retry, so
+  // a failed cleanup would leave their data behind for good. The other way round, a refused
+  // identity deletion leaves an empty account the player can delete again.
   try {
     await deletePlayerData(env.DB, user.id);
   } catch {
-    console.error("Account deletion requires data cleanup", user.id);
-    return json({ error: "cleanup_required" }, 500);
+    return json({ error: "deletion_failed" }, 503);
   }
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return json({ error: "deletion_failed" }, 502);
   return json({ deleted: true });
 }

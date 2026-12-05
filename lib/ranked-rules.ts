@@ -38,6 +38,13 @@ export function rankedPointChange(winnerFilled: number, loserFilled: number, tot
 }
 
 /** A player silent for this long during a match loses it by forfeit. */
+/**
+ * Rated matches between the same two players in a day. Beyond it, matches still count as
+ * played but move no points and no win or loss: two accounts of one person would otherwise
+ * trade wins (one abandons, the other climbs).
+ */
+export const RANKED_PAIR_DAILY_LIMIT = 2;
+
 export const FORFEIT_AFTER_MS = 2 * 60 * 1000;
 
 /**

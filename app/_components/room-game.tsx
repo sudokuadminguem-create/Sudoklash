@@ -36,7 +36,13 @@ export function RoomGame({
   const total = puzzle.filter((n) => n === 0).length;
   const judge: Judge = {
     check: (entry) =>
-      roomRequest({ action: "check", id: room.id, index: entry.index, number: entry.number }),
+      roomRequest({
+        action: "check",
+        id: room.id,
+        index: entry.index,
+        number: entry.number,
+        mistakeId: entry.id,
+      }),
   };
   const submit = async (grid: string) => {
     try {
@@ -84,9 +90,6 @@ export function RoomGame({
             Math.floor((mountedAt - (room.started_at ?? mountedAt)) / 1000),
           )}
           storageKey={`sudoku-clash-room-lives:${room.id}:${account.user?.id}`}
-          onProgress={(_, grid) => {
-            void roomRequest({ action: "progress", id: room.id, grid }).catch(() => {});
-          }}
           onSolved={(grid) => submit(grid.join(""))}
         />
       )}

@@ -147,6 +147,7 @@ export default function FriendsDirectory({
           already_friends: "Vous êtes déjà amis.",
           request_pending: "Demande déjà envoyée.",
           incoming_request: "Cette personne vous a déjà envoyé une demande.",
+          request_declined: "Cette personne a refusé votre demande. Réessayez plus tard.",
         };
         throw new Error(message[result.error ?? ""] ?? "Action impossible. Réessayez.");
       }
