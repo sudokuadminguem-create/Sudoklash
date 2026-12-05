@@ -86,7 +86,9 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
         </button>
       </div>
       {error || !view?.live ? (
-        <p role="status">{statusNotice(error, view)}</p>
+        <p>
+          <output>{statusNotice(error, view)}</output>
+        </p>
       ) : (
         <div className="tournament-spectator-content">
           {view.leader && (
