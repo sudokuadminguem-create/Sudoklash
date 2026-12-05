@@ -1,15 +1,29 @@
+import { env } from "cloudflare:workers";
+
 /**
- * The visitor's IP address, for rate limiting only. Cloudflare sets CF-Connecting-IP; behind
- * another reverse proxy, the first X-Forwarded-For entry is the client (the self-hosted
- * container must sit behind a proxy that sets it, see docker-compose.yml).
+ * The visitor's IP address, for rate limiting only.
+ *
+ * On the hosting platform (Cloudflare), CF-Connecting-IP is set by Cloudflare itself. Self-hosted,
+ * nobody strips it, so a visitor could send any value: there the address comes from
+ * X-Forwarded-For as written by the reverse proxy. Proxies append the address they saw, so the
+ * entries a visitor can forge are on the left; the right-most entry added by our own proxy
+ * (TRUSTED_PROXY_COUNT proxies, 1 by default) is the real client.
  */
 export function clientIp(request: Request) {
-  return (
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
+  const headers = request.headers;
+  if (env.PLATFORM_AUTH_HEADERS !== "untrusted") {
+    const cf = headers.get("cf-connecting-ip");
+    if (cf) return cf;
+  }
+  const forwarded = (headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (forwarded.length) {
+    const hops = Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXY_COUNT) || 1));
+    return forwarded[Math.max(0, forwarded.length - hops)];
+  }
+  return headers.get("x-real-ip") || "unknown";
 }
 
 /** A short one-way fingerprint, so raw addresses are never stored. */

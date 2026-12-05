@@ -12,7 +12,6 @@ import "../daily-challenges.css";
 
 type Player = {
   position: number;
-  userId: string;
   username: string;
   usernameColor?: string;
   seconds: number;
@@ -86,7 +85,7 @@ function DailyRanking({
     ranking = (
       <ol className="daily-ranking-list">
         {players.map((p) => (
-          <li key={p.userId}>
+          <li key={p.position}>
             <b className="daily-position">{p.position}</b>
             <PlayerAvatar avatarId={p.avatarId} frameId={p.frameId} image={p.image} size="small" />
             <span className="daily-player">

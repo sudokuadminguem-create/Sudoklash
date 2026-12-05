@@ -18,6 +18,11 @@ export const limits = {
   profileUpdate: { max: 20, windowMs: 10 * MINUTE },
   accountDelete: { max: 5, windowMs: 60 * MINUTE },
   errorReport: { max: 20, windowMs: 10 * MINUTE },
+  // Each saved solo game earns XP and coins: this caps what a script can farm.
+  soloStart: { max: 60, windowMs: 60 * MINUTE },
+  // New tabs counted as online, per address: heartbeats of known tabs are not limited, and
+  // several players may share one address (school, office).
+  presenceTab: { max: 60, windowMs: 10 * MINUTE },
 } satisfies Record<string, Limit>;
 
 export type LimitName = keyof typeof limits;

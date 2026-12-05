@@ -39,8 +39,6 @@ const words = {
     type: "Écris SUPPRIMER pour confirmer.",
     cancel: "Annuler",
     failed: "La suppression n’a pas abouti. Réessaie plus tard.",
-    cleanup:
-      "L’identité de connexion a été supprimée, mais le nettoyage des données doit être terminé par l’administrateur.",
     done: "Ton compte a été supprimé.",
     password: "E-mail et mot de passe",
     unknown: "Non renseigné",
@@ -69,8 +67,6 @@ const words = {
     type: "Type SUPPRIMER to confirm.",
     cancel: "Cancel",
     failed: "Deletion failed. Try again later.",
-    cleanup:
-      "Your sign-in identity was deleted, but an administrator must finish cleaning up the data.",
     done: "Your account has been deleted.",
     password: "Email and password",
     unknown: "Not provided",
@@ -141,8 +137,7 @@ export function PrivacySettings({
         body: JSON.stringify({ confirmation }),
       });
       if (!response.ok) {
-        const result = (await response.json()) as { error?: string };
-        throw new Error(result.error === "cleanup_required" ? text.cleanup : text.failed);
+        throw new Error(text.failed);
       }
       for (const key of Object.keys(localStorage))
         if (key.startsWith("sudoklash") && key.includes(account.user!.id))

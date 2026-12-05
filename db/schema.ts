@@ -314,6 +314,9 @@ export const privateRoomPlayers = sqliteTable(
     userId: text("user_id").notNull(),
     isReady: integer("is_ready").notNull().default(0),
     progress: integer("progress").notNull().default(0),
+    solved: text("solved").notNull().default(""),
+    mistakes: integer("mistakes").notNull().default(0),
+    lastMistake: text("last_mistake"),
   },
   (table) => [primaryKey({ columns: [table.roomId, table.userId] })],
 );

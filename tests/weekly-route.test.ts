@@ -30,11 +30,12 @@ describe("weekly challenge", () => {
   });
 
   it("keeps the same grid for the whole week and changes it the next week", async () => {
-    const first = (await callRoute(GET)).body.puzzle;
+    const first = (await callRoute(POST, { action: "ready" })).body.puzzle;
+    signIn("bob");
     vi.setSystemTime(new Date("2026-09-25T18:00:00Z"));
-    expect((await callRoute(GET)).body.puzzle).toEqual(first);
+    expect((await callRoute(POST, { action: "ready" })).body.puzzle).toEqual(first);
     vi.setSystemTime(new Date("2026-10-07T10:00:00Z"));
-    expect((await callRoute(GET)).body.puzzle).not.toEqual(first);
+    expect((await callRoute(POST, { action: "ready" })).body.puzzle).not.toEqual(first);
   });
 
   it("rejects a wrong grid and unknown actions", async () => {

@@ -105,11 +105,11 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
                     <tr key={row}>
                       {Array.from({ length: 9 }, (_, col) => {
                         const index = row * 9 + col;
-                        const digit = view.leader!.grid[index];
-                        const given = view.leader!.givens[index] !== "0";
+                        const given = view.leader!.givens[index];
+                        const found = view.leader!.found[index] === "1";
                         return (
-                          <td key={col} className={given ? undefined : "tournament-found"}>
-                            <span>{digit !== "0" ? digit : null}</span>
+                          <td key={col} className={found ? "tournament-found" : undefined}>
+                            <span>{given !== "0" ? given : found ? "✓" : null}</span>
                           </td>
                         );
                       })}
@@ -119,7 +119,7 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
               </table>
               <p className="tournament-grid-key">
                 <span>Chiffres de départ</span>
-                <span>Chiffres trouvés</span>
+                <span>Cases trouvées (chiffres masqués)</span>
               </p>
             </div>
           )}

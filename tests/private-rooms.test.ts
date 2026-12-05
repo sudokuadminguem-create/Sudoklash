@@ -37,6 +37,8 @@ it("enforces capacity and readiness, shares one Mini grid and records only the f
   const { solution } = db.prepare("SELECT solution FROM private_rooms WHERE id=?").get(id) as {
     solution: string;
   };
+  expect((await send("complete", { id, grid: solution })).status).toBe(422);
+  db.prepare("UPDATE private_rooms SET started_at=started_at-60000 WHERE id=?").run(id);
   expect((await send("complete", { id, grid: solution })).body.room.winner_id).toBe("guest1");
   signIn("host");
   expect((await send("complete", { id, grid: solution })).status).toBe(409);
@@ -80,14 +82,47 @@ async function startedRoom() {
   return { id, ...room };
 }
 
-it("checks a digit of an empty cell against the room's solution", async () => {
+const entry = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const progressOf = (id: string) =>
+  db
+    .prepare(
+      "SELECT progress, mistakes FROM private_room_players WHERE room_id=? AND user_id='host'",
+    )
+    .get(id) as { progress: number; mistakes: number };
+
+it("judges each digit, counts mistakes and confirmed cells only", async () => {
   const { id, puzzle, solution } = await startedRoom();
+  const empty = [...puzzle].flatMap((c, i) => (c === "0" ? [i] : []));
+  const right = (i: number) => Number(solution[i]);
+  const wrong = (i: number) => (right(i) % 9) + 1;
+  expect(
+    (await send("check", { id, index: empty[0], number: right(empty[0]), mistakeId: entry(1) }))
+      .body,
+  ).toEqual({ correct: true, mistakes: 0 });
+  // The same cell confirmed twice still counts once.
+  await send("check", { id, index: empty[0], number: right(empty[0]), mistakeId: entry(2) });
+  expect(progressOf(id)).toEqual({ progress: 1, mistakes: 0 });
+  const miss = { id, index: empty[1], number: wrong(empty[1]), mistakeId: entry(3) };
+  expect((await send("check", miss)).body).toEqual({ correct: false, mistakes: 1 });
+  // A retried request is not charged twice.
+  expect((await send("check", miss)).body).toEqual({ correct: false, mistakes: 1 });
+  await send("check", { ...miss, mistakeId: entry(4) });
+  await send("check", { ...miss, mistakeId: entry(5) });
+  expect(progressOf(id).mistakes).toBe(3);
+  // Out of lives: no more verdicts, and the grid can no longer win.
+  expect(
+    (await send("check", { id, index: empty[2], number: right(empty[2]), mistakeId: entry(6) }))
+      .status,
+  ).toBe(409);
+  db.prepare("UPDATE private_rooms SET started_at=started_at-60000 WHERE id=?").run(id);
+  expect((await send("complete", { id, grid: solution })).body.room.winner_id).toBeNull();
+  // The old progress action no longer reveals how many digits of a grid are right.
+  expect((await send("progress", { id, grid: [...solution].map(Number) })).status).toBe(409);
+});
+
+it("refuses invalid digits", async () => {
+  const { id, puzzle } = await startedRoom();
   const index = puzzle.indexOf("0");
-  const right = Number(solution[index]);
-  expect((await send("check", { id, index, number: right })).body).toEqual({ correct: true });
-  expect((await send("check", { id, index, number: (right % 9) + 1 })).body).toEqual({
-    correct: false,
-  });
   const given = puzzle.search(/[1-9]/);
   for (const fields of [
     { index: given, number: 1 },
@@ -95,24 +130,10 @@ it("checks a digit of an empty cell against the room's solution", async () => {
     { index, number: 0 },
     { index, number: 10 },
     { index, number: "1" },
+    { index, number: 1, mistakeId: "not-an-id" },
   ])
-    expect((await send("check", { id, ...fields })).status).toBe(409);
-});
-
-it("records progress from the right digits only and keeps the best count", async () => {
-  const { id, puzzle, solution } = await startedRoom();
-  const grid = [...puzzle].map(Number);
-  const empty = [...puzzle].flatMap((c, i) => (c === "0" ? [i] : []));
-  grid[empty[0]] = Number(solution[empty[0]]);
-  grid[empty[1]] = Number(solution[empty[1]]);
-  grid[empty[2]] = (Number(solution[empty[2]]) % 9) + 1;
-  expect((await send("progress", { id, grid })).body).toEqual({ ok: true });
-  expect((await send("progress", { id, grid: [...puzzle].map(Number) })).status).toBe(200);
-  const { progress } = db
-    .prepare("SELECT progress FROM private_room_players WHERE room_id=? AND user_id='host'")
-    .get(id) as { progress: number };
-  expect(progress).toBe(2);
-  expect((await send("progress", { id, grid: [1, 2, 3] })).status).toBe(409);
+    expect((await send("check", { id, mistakeId: entry(9), ...fields })).status).toBe(409);
+  expect(progressOf(id)).toEqual({ progress: 0, mistakes: 0 });
 });
 
 it("refuses moves before the start, unknown actions and invalid readiness", async () => {
@@ -122,8 +143,7 @@ it("refuses moves before the start, unknown actions and invalid readiness", asyn
     maxPlayers: 2,
   });
   const { id } = body.room;
-  expect((await send("check", { id, index: 0, number: 1 })).status).toBe(409);
-  expect((await send("progress", { id, grid: [] })).status).toBe(409);
+  expect((await send("check", { id, index: 0, number: 1, mistakeId: entry(1) })).status).toBe(409);
   expect((await send("ready", { id, ready: "yes" })).status).toBe(409);
   expect((await send("teleport", { id })).status).toBe(409);
   expect((await send("toString", { id })).status).toBe(409);

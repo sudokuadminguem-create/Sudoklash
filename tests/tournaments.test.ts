@@ -107,7 +107,10 @@ it("streams just the leader’s validated cells to signed-in non-entrants during
   signIn("spectator");
   const first = (await watch()).body;
   expect(first.ranking.map((row: { correct: number }) => row.correct)).toEqual([1, 0, 0, 0, 0]);
-  expect(first.leader.grid).toBe(puzzle.slice(0, i) + solution[i] + puzzle.slice(i + 1));
+  const found = (cells: number[]) =>
+    Array.from(puzzle, (_, index) => (cells.includes(index) ? "1" : "0")).join("");
+  expect(first.leader.found).toBe(found([i]));
+  expect(JSON.stringify(first)).not.toContain(solution);
   expect(first.leader.givens).toBe(puzzle);
   expect(first).not.toHaveProperty("solution");
 
@@ -121,9 +124,7 @@ it("streams just the leader’s validated cells to signed-in non-entrants during
   signIn("spectator");
   const second = (await watch()).body;
   expect(second.ranking[0]).toMatchObject({ correct: 2, status: "eliminated" });
-  expect(second.leader.grid).toBe(
-    Array.from(puzzle, (v, index) => (index === j || index === k ? solution[index] : v)).join(""),
-  );
+  expect(second.leader.found).toBe(found([j, k]));
   expect((await detail(id)).body).not.toHaveProperty("leader");
 
   signIn("alice");
@@ -132,7 +133,8 @@ it("streams just the leader’s validated cells to signed-in non-entrants during
   signIn("spectator");
   const finished = (await watch()).body;
   expect(finished.ranking[0]).toMatchObject({ correct: finished.total, status: "finished" });
-  expect(finished.leader.grid).toBe(solution);
+  expect(finished.leader.found).toBe(Array.from(puzzle, (v) => (v === "0" ? "1" : "0")).join(""));
+  expect(finished.leader).not.toHaveProperty("grid");
   vi.advanceTimersByTime(30 * 60_000);
   expect((await watch()).body).toEqual({ live: false });
 });

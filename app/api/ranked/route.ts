@@ -13,6 +13,7 @@ import { pickPuzzle } from "@/lib/puzzle-picker";
 import { rankedPosition } from "@/lib/ranked-position";
 import {
   forfeitingPlayer,
+  RANKED_PAIR_DAILY_LIMIT,
   rankFor,
   rankedPointChange,
   type RankedDifficulty,
@@ -96,9 +97,17 @@ async function settle(match: Match) {
   const winnerFirst = match.winner_id === match.player1_id;
   const winnerFilled = winnerFirst ? match.player1_progress : match.player2_progress;
   const loserFilled = winnerFirst ? match.player2_progress : match.player1_progress;
-  const amount = rankedPointChange(winnerFilled, loserFilled, totalToFill(match));
+  const previous = await env
+    .DB!.prepare(
+      "SELECT COUNT(*) AS n FROM ranked_matches WHERE rated_at > ?1 AND id != ?2 AND ((player1_id = ?3 AND player2_id = ?4) OR (player1_id = ?4 AND player2_id = ?3)) AND (player1_points_change != 0 OR player2_points_change != 0)",
+    )
+    .bind(now - 86_400_000, match.id, match.player1_id, match.player2_id)
+    .first<{ n: number }>();
+  const counted = (previous?.n ?? 0) < RANKED_PAIR_DAILY_LIMIT;
+  const amount = counted ? rankedPointChange(winnerFilled, loserFilled, totalToFill(match)) : 0;
   const oneChange = winnerFirst ? amount : -Math.min(one.points, amount);
   const twoChange = winnerFirst ? -Math.min(two.points, amount) : amount;
+  const win = (first: boolean) => (counted && first ? 1 : 0);
   const token = crypto.randomUUID();
   await env.DB!.batch([
     env
@@ -110,12 +119,12 @@ async function settle(match: Match) {
       .DB!.prepare(
         "UPDATE ranked_ratings SET points=points+?,wins=wins+?,losses=losses+?,updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM ranked_matches WHERE id=? AND rating_token=?)",
       )
-      .bind(oneChange, winnerFirst ? 1 : 0, winnerFirst ? 0 : 1, now, one.user_id, match.id, token),
+      .bind(oneChange, win(winnerFirst), win(!winnerFirst), now, one.user_id, match.id, token),
     env
       .DB!.prepare(
         "UPDATE ranked_ratings SET points=points+?,wins=wins+?,losses=losses+?,updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM ranked_matches WHERE id=? AND rating_token=?)",
       )
-      .bind(twoChange, winnerFirst ? 0 : 1, winnerFirst ? 1 : 0, now, two.user_id, match.id, token),
+      .bind(twoChange, win(!winnerFirst), win(winnerFirst), now, two.user_id, match.id, token),
   ]);
 }
 

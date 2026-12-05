@@ -105,6 +105,22 @@ describe("ranked matches", () => {
     expect(body).toMatchObject({ status: "finished", finishReason: "forfeit", winnerId: "bob" });
   });
 
+  it("stops rewarding the same two players after two rated matches in a day", async () => {
+    const play = async () => {
+      await as("alice", { action: "join" });
+      vi.advanceTimersByTime(1000);
+      await as("bob", { action: "join" });
+      await as("bob", { action: "forfeit" });
+      return (await as("alice")).body;
+    };
+    expect((await play()).pointsChange).toBeGreaterThan(0);
+    expect((await play()).pointsChange).toBeGreaterThan(0);
+    const third = await play();
+    expect(third).toMatchObject({ status: "finished", pointsChange: 0, wins: 2 });
+    vi.advanceTimersByTime(86_400_000);
+    expect((await play()).pointsChange).toBeGreaterThan(0);
+  });
+
   it("lets players queue again once a match is over", async () => {
     await startMatch();
     await as("bob", { action: "forfeit" });
