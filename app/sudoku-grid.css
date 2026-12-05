@@ -2431,7 +2431,10 @@ button {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
+/* position: relative garde la barre de progression .sr-only (position absolue) dans
+   la carte : sinon elle échappe au carrousel défilant et élargit la page sur mobile. */
 .near-challenge {
+  position: relative;
   display: grid;
   gap: 5px;
   min-width: 0;
