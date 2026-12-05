@@ -111,9 +111,22 @@ describe("friends: requests", () => {
     const { id } = (await relationships())[0];
     signIn("bob");
     await answer("decline", id);
+    signIn("alice");
+    expect((await send("bob")).body.error).toBe("request_declined"); // no pestering
+    signIn("bob");
     expect((await send("alice")).body).toEqual({ ok: true }); // Bob can now ask Alice
     expect((await relationships())[0]).toMatchObject({ status: "pending", requester_id: "bob" });
     expect(db.prepare("SELECT COUNT(*) AS n FROM friendships").get()).toEqual({ n: 1 });
+  });
+
+  it("lets the refused player ask again after a week", async () => {
+    await send("bob");
+    const { id } = (await relationships())[0];
+    signIn("bob");
+    await answer("decline", id);
+    db.prepare("UPDATE friendships SET created_at = created_at - ?").run(8 * 86_400_000);
+    signIn("alice");
+    expect((await send("bob")).body).toEqual({ ok: true });
   });
 
   it("shows an avatar picture only once the friendship is accepted", async () => {

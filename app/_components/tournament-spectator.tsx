@@ -9,6 +9,19 @@ import type { LiveTournament } from "@/lib/tournament-spectator";
 const refreshMs = 2000;
 const playerStatus = { playing: "En jeu", finished: "Grille terminée", eliminated: "Éliminé" };
 
+/** Message shown instead of the live view: an error, the first load, or the end. */
+function statusNotice(error: string | null | undefined, view: LiveTournament | null | undefined) {
+  if (error) return error;
+  if (!view) return "Chargement du direct…";
+  return "Le direct est terminé. Retrouve les résultats dans le classement officiel.";
+}
+
+/** A given shows its digit; a cell the leader found shows a mark, never the digit. */
+function cellText(given: string, found: boolean) {
+  if (given !== "0") return given;
+  return found ? "✓" : null;
+}
+
 export function TournamentSpectator({ id, onClose }: { id: string; onClose: () => void }) {
   const [view, setView] = useState<LiveTournament | null>(null);
   const [error, setError] = useState("");
@@ -72,13 +85,9 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
           Quitter le direct
         </button>
       </div>
-      {error ? (
-        <p role="status">{error}</p>
-      ) : !view ? (
-        <p role="status">Chargement du direct…</p>
-      ) : !view.live ? (
-        <p role="status">
-          Le direct est terminé. Retrouve les résultats dans le classement officiel.
+      {error || !view?.live ? (
+        <p>
+          <output>{statusNotice(error, view)}</output>
         </p>
       ) : (
         <div className="tournament-spectator-content">
@@ -105,11 +114,11 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
                     <tr key={row}>
                       {Array.from({ length: 9 }, (_, col) => {
                         const index = row * 9 + col;
-                        const digit = view.leader!.grid[index];
-                        const given = view.leader!.givens[index] !== "0";
+                        const given = view.leader!.givens[index];
+                        const found = view.leader!.found[index] === "1";
                         return (
-                          <td key={col} className={given ? undefined : "tournament-found"}>
-                            <span>{digit !== "0" ? digit : null}</span>
+                          <td key={col} className={found ? "tournament-found" : undefined}>
+                            <span>{cellText(given, found)}</span>
                           </td>
                         );
                       })}
@@ -119,7 +128,7 @@ export function TournamentSpectator({ id, onClose }: { id: string; onClose: () =
               </table>
               <p className="tournament-grid-key">
                 <span>Chiffres de départ</span>
-                <span>Chiffres trouvés</span>
+                <span>Cases trouvées (chiffres masqués)</span>
               </p>
             </div>
           )}

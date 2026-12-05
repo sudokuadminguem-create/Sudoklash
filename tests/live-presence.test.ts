@@ -33,3 +33,12 @@ it("counts visible browsers once, ignores delayed heartbeats and expires vanishe
     vi.useRealTimers();
   }
 });
+
+it("caps the new tabs one address can register, not the heartbeats of known tabs", async () => {
+  installTestDatabase();
+  const browser = crypto.randomUUID();
+  const tabs = Array.from({ length: 60 }, () => crypto.randomUUID());
+  for (const tab of tabs) expect((await send(tab, browser, 1, true)).status).toBe(200);
+  expect((await send(crypto.randomUUID(), browser, 1, true)).status).toBe(429);
+  expect((await send(tabs[0], browser, 2, true)).status).toBe(200);
+});

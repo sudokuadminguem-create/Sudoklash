@@ -15,6 +15,7 @@ import { pickPuzzle } from "@/lib/puzzle-picker";
 import { pickVariantGame } from "@/lib/variant-picker";
 import { cagesToText, isVariantId, sizeOfCells, variantInfo } from "@/lib/variants";
 import { MAX_SOLO_HINTS, MIN_SOLO_SECONDS } from "@/lib/solo-rules";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -165,6 +166,16 @@ async function completeGame(userId: string, game: Game, grid: unknown) {
   return json({ saved: true, xpGained: soloXpFor(game.difficulty), elapsedSeconds });
 }
 
+async function startGame(request: Request, user: SiteUser | null, body: Body) {
+  if (user) {
+    const limited = await rateLimit(request, "soloStart", user.userId);
+    if (limited) return limited;
+  }
+  return body.variant === undefined
+    ? startClassic(user, body.difficulty)
+    : startVariant(user, body.variant);
+}
+
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Body | null;
   if (!body) return json({ error: "invalid_request" }, 400);
@@ -172,10 +183,7 @@ export async function POST(request: Request) {
   const user =
     body.action === "start" && body.practice === true ? null : await getSiteUser(request);
 
-  if (body.action === "start")
-    return body.variant === undefined
-      ? startClassic(user, body.difficulty)
-      : startVariant(user, body.variant);
+  if (body.action === "start") return startGame(request, user, body);
 
   if (!user) return json({ error: "authentication_required" }, 401);
   const game = await gameFor(user.userId, body.gameId);

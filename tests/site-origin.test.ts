@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { requestOrigin, siteOrigin } from "@/lib/site-origin";
 
 const h = (values: Record<string, string>) => new Headers(values);
@@ -23,5 +23,18 @@ describe("siteOrigin", () => {
   });
   it("falls back to the request URL", () => {
     expect(requestOrigin(new Request("https://exemple.org/api/x"))).toBe("https://exemple.org");
+  });
+  describe("with SITE_URL", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    it("ignores the headers a visitor could forge", () => {
+      vi.stubEnv("SITE_URL", "https://www.sudoklash.fr/some/path");
+      expect(siteOrigin(h({ host: "evil.example", "x-forwarded-host": "evil.example" }))).toBe(
+        "https://www.sudoklash.fr",
+      );
+    });
+    it("falls back to the headers when SITE_URL is not a web address", () => {
+      vi.stubEnv("SITE_URL", "javascript:alert(1)");
+      expect(siteOrigin(h({ host: "sudoklash.fr" }))).toBe("https://sudoklash.fr");
+    });
   });
 });

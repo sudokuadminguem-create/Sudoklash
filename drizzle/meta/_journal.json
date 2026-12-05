@@ -176,6 +176,13 @@
       "when": 1796407091189,
       "tag": "0024_rate_limits_error_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796466014486,
+      "tag": "0025_private_room_judging",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,20 @@ describe("solo games", () => {
     expect(body.puzzle.filter((n: number) => n === 0).length).toBeGreaterThan(40);
   });
 
+  it("caps the saved games a player can start in an hour, not practice grids", async () => {
+    const start = () => callRoute(POST, { action: "start", difficulty: "Débutant" });
+    for (let i = 0; i < 60; i++) expect((await start()).status).toBe(200);
+    expect((await start()).status).toBe(429);
+    const practice = await callRoute(POST, {
+      action: "start",
+      difficulty: "Débutant",
+      practice: true,
+    });
+    expect(practice.status).toBe(200);
+    vi.advanceTimersByTime(60 * 60 * 1000);
+    expect((await start()).status).toBe(200);
+  });
+
   it("rejects unknown difficulties", async () => {
     expect((await callRoute(POST, { action: "start", difficulty: "Facile!" })).status).toBe(400);
   });

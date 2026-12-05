@@ -9,6 +9,10 @@ export type LiveTournament =
         correct: number;
         status: "playing" | "finished" | "eliminated";
       }[];
-      leader: { givens: string; grid: string } | null;
+      /**
+       * The leader's grid: the givens, and "1" in `found` for each cell they solved. Never the
+       * digits found: a second account could pass the solution to a player still in the race.
+       */
+      leader: { givens: string; found: string } | null;
     }
   | { live: false };

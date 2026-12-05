@@ -39,8 +39,11 @@ it("keeps six independent attempts and preserves the original easy attempt", asy
 it("shares grids per difficulty and day and resets attempts the next day", async () => {
   const first = (await callRoute(POST, { action: "ready", difficulty: "Expert" })).body;
   signIn("bob");
-  expect((await callRoute(GET, undefined, url("Expert"))).body.puzzle).toEqual(first.puzzle);
-  expect((await callRoute(GET, undefined, url("Expert"))).body.status).toBe("not_started");
+  const before = (await callRoute(GET, undefined, url("Expert"))).body;
+  expect(before.status).toBe("not_started");
+  expect(before.puzzle).toEqual(Array(81).fill(0));
+  const bob = (await callRoute(POST, { action: "ready", difficulty: "Expert" })).body;
+  expect(bob.puzzle).toEqual(first.puzzle);
   signIn("alice");
   vi.advanceTimersByTime(86400000);
   expect((await callRoute(GET, undefined, url("Expert"))).body.status).toBe("not_started");

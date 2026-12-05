@@ -109,12 +109,11 @@ async function spectate(db: D1Database, request: Request, id: string | null) {
     leader: leader
       ? {
           givens: t.puzzle,
-          grid:
-            leader.finished_at !== null
-              ? t.solution
-              : Array.from(t.puzzle, (cell, i) =>
-                  leader.correct_cells?.[i] === "1" ? t.solution[i] : cell,
-                ).join(""),
+          found: Array.from(t.puzzle, (cell, i) =>
+            cell === "0" && (leader.finished_at !== null || leader.correct_cells?.[i] === "1")
+              ? "1"
+              : "0",
+          ).join(""),
         }
       : null,
   } satisfies LiveTournament);

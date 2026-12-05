@@ -102,6 +102,9 @@ export async function GET(request: Request) {
   }
 }
 
+/** After a refusal, the player who asked must wait this long before asking again. */
+const DECLINED_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
 async function sendRequest(db: D1Database, userId: string, rawUsername: string | undefined) {
   const username = rawUsername?.trim().toLowerCase();
   if (!username || username.length > 20)
@@ -114,9 +117,9 @@ async function sendRequest(db: D1Database, userId: string, rawUsername: string |
   if (target.user_id === userId) return Response.json({ error: "self_request" }, { status: 400 });
   const pairKey = friendPairKey(userId, target.user_id);
   const existing = await db
-    .prepare("SELECT id, requester_id, status FROM friendships WHERE pair_key = ?")
+    .prepare("SELECT id, requester_id, status, created_at FROM friendships WHERE pair_key = ?")
     .bind(pairKey)
-    .first<{ id: string; requester_id: string; status: string }>();
+    .first<{ id: string; requester_id: string; status: string; created_at: number }>();
   if (existing?.status === "accepted")
     return Response.json({ error: "already_friends" }, { status: 409 });
   if (existing?.status === "pending")
@@ -124,6 +127,13 @@ async function sendRequest(db: D1Database, userId: string, rawUsername: string |
       { error: existing.requester_id === userId ? "request_pending" : "incoming_request" },
       { status: 409 },
     );
+  // A refused request cannot be sent again at once: that would let anyone pester a player.
+  if (
+    existing?.status === "declined" &&
+    existing.requester_id === userId &&
+    existing.created_at > Date.now() - DECLINED_COOLDOWN_MS
+  )
+    return Response.json({ error: "request_declined" }, { status: 409 });
   const write = existing
     ? db
         .prepare(

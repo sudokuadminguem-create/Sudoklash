@@ -58,6 +58,8 @@ export const weeklyChallenge: TimedChallenge = {
   periodColumn: "week_id",
 };
 
+const EMPTY_GRID: number[] = Array.from({ length: 81 }, () => 0);
+
 // Keep the original easy-day key so earlier attempts remain protected.
 export function dailyAttemptKey(day: string, difficulty: Difficulty) {
   return difficulty === "Facile" ? day : `${day}:${difficulty}`;
@@ -72,7 +74,8 @@ function payload(attempt: AttemptRow | null, nextAt: string, config: ChallengeCo
   return {
     status,
     title: config.title,
-    puzzle: (attempt?.puzzle ?? config.puzzle).split("").map(Number),
+    // The grid is only revealed once the timer runs: seen before, it could be solved offline.
+    puzzle: attempt ? (attempt.puzzle ?? config.puzzle).split("").map(Number) : EMPTY_GRID,
     nextAt,
     startedAt: attempt ? new Date(attempt.started_at).toISOString() : null,
     elapsedSeconds: attempt?.elapsed_seconds ?? null,
@@ -123,7 +126,6 @@ export function timedChallengeRoute({ kind, table, periodColumn }: TimedChalleng
           nextAt,
           players: rows.results.map((r, i) => ({
             position: i + 1,
-            userId: r.user_id,
             username: r.username,
             ...(r.username_color ? { usernameColor: r.username_color } : {}),
             seconds: r.elapsed_seconds,
